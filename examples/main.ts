@@ -76,7 +76,7 @@ onload = () => {
     const translateDemo = document.getElementById(
       "translate-1"
     ) as TranslateComponent;
-    console.log("Translate component initialized");
+    console.log("Translate component initialized", translateDemo);
   } else {
     console.error("One or more elements not found in the DOM.");
   }

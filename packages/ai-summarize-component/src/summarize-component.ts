@@ -334,7 +334,7 @@ class SummarizeComponent extends HTMLElement {
     }
   }
 
-  formStateRestoreCallback(state: string, reason: "autocomplete" | "restore") {
+  formStateRestoreCallback(state: string, _reason: "autocomplete" | "restore") {
     const inputElement = this.shadowRoot?.querySelector("#inp") as
       | HTMLInputElement
       | HTMLTextAreaElement

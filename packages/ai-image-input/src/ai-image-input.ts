@@ -157,7 +157,7 @@ class AiImageInput extends HTMLElement {
     }
   }
 
-  private handleTouchStart(event: TouchEvent) {
+  private handleTouchStart(_event: TouchEvent) {
     this.longPressTimer = window.setTimeout(() => {
       this.isGenerating = true;
       this.classList.add("generate");
@@ -165,7 +165,7 @@ class AiImageInput extends HTMLElement {
     }, 500);
   }
 
-  private handleTouchEnd(event: TouchEvent) {
+  private handleTouchEnd(_event: TouchEvent) {
     if (this.longPressTimer) {
       clearTimeout(this.longPressTimer);
       this.longPressTimer = null;
@@ -278,7 +278,7 @@ class AiImageInput extends HTMLElement {
             continue;
           }
           const fileName = `image_${i}.jpeg`;
-          const { image } = response?.generatedImages[i];
+          const { image } = response.generatedImages[i];
           if (!image || !image.imageBytes) {
             console.error("No image data found in the response.");
             continue;
