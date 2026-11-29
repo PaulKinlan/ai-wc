@@ -1,34 +1,42 @@
 import { defineConfig } from "vite";
-import { resolve } from "node:path"; // For path.resolve if using alias
-import { fileURLToPath } from "node:url"; // For __dirname if using alias
-import { dirname } from "node:path"; // For __dirname if using alias
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const __dirname = dirname(fileURLToPath(import.meta.url)); // Uncomment if using alias
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const pkg = (path: string) => resolve(__dirname, "../packages", path);
 
 export default defineConfig({
-  build: { sourcemap: "inline" }, // Enable sourcemaps for easier debugging
+  build: {
+    outDir: resolve(__dirname, "dist"),
+    emptyOutDir: true,
+    rollupOptions: {
+      // Multi-page demo: every page is deployed via Workers Static Assets.
+      input: {
+        index: resolve(__dirname, "index.html"),
+        translate: resolve(__dirname, "translate.html"),
+        image: resolve(__dirname, "image.html"),
+      },
+    },
+  },
   server: {
-    port: 3001, // Or any port you prefer
+    port: 3001,
   },
   resolve: {
+    // Resolve workspace packages to source so the demo always reflects the
+    // latest code (and HMR works during `npm run examples:dev`).
     alias: {
-      // If you want to use bare module specifiers like '@ai-wc/example-component'
-      // and have Vite resolve them to the source for HMR during example dev.
-      // This requires the component's dev server to also be running or for it to be pre-built.
-      // For simplicity with the current setup, direct relative paths in main.ts are used.
-      // If you switch main.ts to use '@ai-wc/example-component', uncomment and adjust:
-      "@ai-wc/example-component": resolve(
-        __dirname,
-        "../packages/ai-example-component/src/ai-example-component.ts"
+      "@ai-wc/example-component": pkg(
+        "ai-example-component/src/ai-example-component.ts"
       ),
-      "@ai-wc/summarize-component": resolve(
-        __dirname,
-        "../packages/ai-summarize-component/src/summarize-component.ts"
+      "@ai-wc/summarize-component": pkg(
+        "ai-summarize-component/src/summarize-component.ts"
       ),
-      "@ai-wc/date-input": resolve(
-        __dirname,
-        "../packages/ai-date-input/src/ai-date-input.ts"
-      ),
+      "@ai-wc/date-input": pkg("ai-date-input/src/ai-date-input.ts"),
+      "@ai-wc/core": pkg("ai-core/src/index.ts"),
+      "@ai-wc/summarize": pkg("ai-summarize/src/ai-summarize.ts"),
+      "@ai-wc/alt-text": pkg("ai-alt-text/src/ai-alt-text.ts"),
+      "@ai-wc/form-fill": pkg("ai-form-fill/src/ai-form-fill.ts"),
+      "@ai-wc/chat": pkg("ai-chat/src/ai-chat.ts"),
     },
   },
 });
