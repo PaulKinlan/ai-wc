@@ -172,7 +172,7 @@ class AiDateInput extends HTMLElement {
 
   formStateRestoreCallback(
     state: string | File | FormData | null,
-    mode: "restore" | "autocomplete"
+    _mode: "restore" | "autocomplete"
   ) {
     const dateInput = this.shadowRoot?.querySelector("input");
     if (dateInput && typeof state === "string") {

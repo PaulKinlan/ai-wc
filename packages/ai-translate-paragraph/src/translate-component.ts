@@ -7,7 +7,6 @@ class TranslateComponent extends HTMLElement {
   #inputText: HTMLSlotElement | null = null;
   #outputText: HTMLParagraphElement | null = null;
 
-  #sourceLanguage: string = "en";
   #targetLanguage: string | null = null;
 
   #translator: Translator | null = null;
@@ -41,7 +40,6 @@ class TranslateComponent extends HTMLElement {
 
       this.#determineSourceLanguage().then((lang) => {
         console.log("Source language determined:", lang);
-        this.#sourceLanguage = lang;
       });
 
       this.#targetLanguage = this.getAttribute("target-language");
@@ -52,7 +50,7 @@ class TranslateComponent extends HTMLElement {
         this.#translateButton?.setAttribute("disabled", "true");
       }
 
-      if (!this.#targetLanguage == undefined) {
+      if (this.#targetLanguage == null) {
         console.warn("No target language specified");
         this.#translateButton?.setAttribute("disabled", "true");
       }
@@ -103,7 +101,7 @@ class TranslateComponent extends HTMLElement {
   }
 
   async #determineTargetLanguage() {
-    let targetLanguage =
+    const targetLanguage =
       this.getAttribute("target-language") ||
       this.#convertLanguageCodeToBcp47(navigator.language) ||
       "en";
@@ -194,7 +192,7 @@ class TranslateComponent extends HTMLElement {
 
     if (!translator) {
       console.warn("Translator is not initialized.");
-      this.#translator = await Translator.create({
+      translator = await Translator.create({
         sourceLanguage,
         targetLanguage,
         monitor(m) {
@@ -203,6 +201,7 @@ class TranslateComponent extends HTMLElement {
           });
         },
       });
+      this.#translator = translator;
     }
 
     if (!this.#inputText || !this.#outputText) {
@@ -234,11 +233,11 @@ class TranslateComponent extends HTMLElement {
 
   attributeChangedCallback(
     name: string,
-    oldValue: string | null,
+    _oldValue: string | null,
     newValue: string | null
   ) {
-    if (name === "lang" && newValue) {
-      this.#sourceLanguage = newValue;
+    if (name === "lang" && newValue && this.#targetLanguage) {
+      this.#checkAndInitialize();
     }
 
     if (name === "target-language" && newValue) {
