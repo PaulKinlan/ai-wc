@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable", "DOM.AsyncIterable"],
+    "moduleResolution": "Bundler",
+    "module": "ESNext"
+  },
+  "include": ["*.test.ts", "helpers.ts"]
+}

@@ -4,12 +4,83 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Web Component Example</title>
+  <meta name="color-scheme" content="light dark">
+  <title>AI Web Components — drop-in, zero-key, on-device AI</title>
+  <meta name="description" content="Accessible drop-in Web Components powered by Chrome Built-in AI with a pluggable provider interface.">
+  <link rel="stylesheet" href="./demo.css">
   <script type="module" src="./main.ts"></script>
+  <script type="module" src="./demo.ts"></script>
 </head>
 
 <body>
-  <h1>AI Web Component Suite - Example</h1>
+  <header class="site-header">
+    <h1>AI Web Components</h1>
+    <p>Drop-in, accessible, zero-key Web Components. They use <a href="https://developer.chrome.com/docs/ai/built-in">Chrome Built-in AI</a> by default and accept any <code>generate(prompt, { signal })</code> provider.</p>
+    <div class="provider-bar" role="group" aria-labelledby="provider-heading">
+      <h2 id="provider-heading" class="visually-hidden">Provider</h2>
+      <label class="switch"><input type="checkbox" id="mock-toggle"> Use mock provider (works without Chrome AI)</label>
+      <p id="provider-status" role="status" aria-live="polite"></p>
+    </div>
+  </header>
+
+  <main>
+    <section class="demo" aria-labelledby="sum-h">
+      <h2 id="sum-h"><code>&lt;ai-summarize&gt;</code></h2>
+      <p>Summarizes its slotted text, or any element via <code>target="selector"</code>.</p>
+      <ai-summarize type="key-points" length="medium">
+        Chrome's built-in AI runs Gemini Nano directly in the browser. Because the model runs on device, user data never
+        leaves the machine and there is no per-request cost. Developers can use task APIs such as the Summarizer and the
+        Prompt API from plain JavaScript. Web Components make these capabilities reusable across any framework. A
+        provider interface means the same component can fall back to a server model when on-device AI is missing.
+      </ai-summarize>
+      <pre><code>&lt;ai-summarize type="key-points"&gt;Long text…&lt;/ai-summarize&gt;</code></pre>
+    </section>
+
+    <section class="demo" aria-labelledby="alt-h">
+      <h2 id="alt-h"><code>&lt;ai-alt-text&gt;</code></h2>
+      <p>Suggests alt text for an image. Nothing is written to <code>alt</code> until you apply it.</p>
+      <ai-alt-text>
+        <img src="/sample-landscape.svg" width="480" height="300"
+          data-mock-alt="Illustrated landscape with a yellow sun over green, snow-capped hills and a blue lake">
+      </ai-alt-text>
+      <pre><code>&lt;ai-alt-text&gt;&lt;img src="photo.jpg"&gt;&lt;/ai-alt-text&gt;</code></pre>
+    </section>
+
+    <section class="demo" aria-labelledby="form-h">
+      <h2 id="form-h"><code>&lt;ai-form-fill&gt;</code></h2>
+      <p>Turns a sentence into structured values for a form, shows a preview, and fills only after you confirm.</p>
+      <ai-form-fill for="demo-form">
+        <span slot="label">Describe yourself in a sentence</span>
+      </ai-form-fill>
+      <form id="demo-form" class="demo-form">
+        <label for="f-name">Full name</label><input id="f-name" name="name" autocomplete="name">
+        <label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email">
+        <label for="f-company">Company</label><input id="f-company" name="company" autocomplete="organization">
+        <label for="f-team">Team size</label><input id="f-team" name="teamSize" type="number" min="1">
+        <label for="f-plan">Plan</label>
+        <select id="f-plan" name="plan">
+          <option value="">Choose…</option>
+          <option value="starter">Starter</option>
+          <option value="pro">Pro</option>
+          <option value="enterprise">Enterprise</option>
+        </select>
+        <label class="inline"><input type="checkbox" name="newsletter"> Newsletter</label>
+        <label for="f-msg">Message</label><textarea id="f-msg" name="message" rows="2"></textarea>
+        <button type="submit">Submit</button>
+        <output id="demo-form-output" for="demo-form"></output>
+      </form>
+      <p class="hint">Try: “I'm Ada Lovelace from Analytical Engines, ada@example.com, team of 12 on the pro plan, sign me up for the newsletter. Looking forward to the demo.”</p>
+    </section>
+
+    <section class="demo" aria-labelledby="chat-h">
+      <h2 id="chat-h"><code>&lt;ai-chat&gt;</code></h2>
+      <p>Compact streaming chat with Stop. Model text is rendered as text only.</p>
+      <ai-chat system="You are a concise, friendly assistant for web developers."></ai-chat>
+    </section>
+
+    <section class="demo legacy" aria-labelledby="legacy-h">
+      <h2 id="legacy-h">Earlier components</h2>
+  <h3>&lt;ai-summarize-component&gt; (form-associated input)</h3>
 
   <p>This page demonstrates the usage of the Summarizer Web Component .</p>
   <form onsubmit="">
@@ -19,7 +90,7 @@
     <textarea id="testText" name="text" placeholder="Enter text to summarize" rows="4" cols="50"></textarea>
   </form>
 
-  <h2>Configurable AI Summarize Component</h2>
+  <h3>Configurable AI Summarize Component</h3>
   <form onsubmit="" id="configForm">
     <p>AI Summarize Component</p>
     <p>The Summarizer API is bound to the textarea below. When that updates the summarizer will run. When you change any
@@ -46,36 +117,36 @@
     <textarea id="testingText2" name="text" placeholder="Enter text to summarize" rows="4" cols="50"></textarea>
   </form>
 
-  <h2>Multiline AI Summarize Component</h2>
+  <h3>Multiline AI Summarize Component</h3>
   <form onsubmit="">
     <ai-summarize-component multiline="true" watch="multilineTestText"></ai-summarize-component>
     <textarea id="multilineTestText" name="text" placeholder="Enter multiline text to summarize" rows="8"
       cols="50"></textarea>
   </form>
 
-  <h2>AI Summarize Component with Context</h2>
+  <h3>AI Summarize Component with Context</h3>
   <form onsubmit="">
     <ai-summarize-component context="This is a test context" watch="contextTestText"></ai-summarize-component>
     <textarea id="contextTestText" name="text" placeholder="Enter text to summarize with context" rows="4"
       cols="50"></textarea>
   </form>
 
-  <h1>AI Translate Component</h1>
+  <h3>AI Translate Component</h3>
   <p>This page demonstrates the usage of the Translate Web Component.</p>
   <ai-translate-component lang="en" target-language="ja">Hello, my name is Paul Kinlan. I am a developer advocate at
     Google.</ai-translate-component>
 
-  <h2>No lang on element</h2>
+  <h3>No lang on element</h3>
   <p>This page demonstrates the usage of the Translate Web Component.</p>
   <ai-translate-component target-language="ja">Hello, my name is Paul Kinlan. I am a developer advocate at
     Google.</ai-translate-component>
 
-  <h2>No lang or target-lang on element</h2>
+  <h3>No lang or target-lang on element</h3>
   <p>This page demonstrates the usage of the Translate Web Component and Language Detection.</p>
 
   <iframe src="translate.html"></iframe>
 
-  <h1>AI Image Input Component</h1>
+  <h3>AI Image Input Component</h3>
 
   <form id="imageInputForm">
     <p>This page demonstrates the usage of the Image Input Web Component.</p>
@@ -112,8 +183,10 @@
     }
   </script>
 
-  <h1>AI Date Input Component</h1>
+  <h3>AI Date Input Component</h3>
   <ai-date-input></ai-date-input>
+    </section>
+  </main>
 </body>
 
 </html>

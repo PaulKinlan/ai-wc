@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-wc",
+  "compatibility_date": "2026-11-29",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true
+  },
+  // Static demo site built by `npm run build` (vite build examples).
+  "assets": {
+    "directory": "./examples/dist"
+  }
+}

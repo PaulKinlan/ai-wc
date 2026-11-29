@@ -49,6 +49,10 @@ const distFiles = [
   "packages/ai-summarize-component/dist/summarize-component.es.js",
   "packages/ai-translate-paragraph/dist/translate-component.es.js",
   "packages/ai-image-input/dist/ai-image-input.es.js",
+  "packages/ai-summarize/dist/ai-summarize.es.js",
+  "packages/ai-alt-text/dist/ai-alt-text.es.js",
+  "packages/ai-form-fill/dist/ai-form-fill.es.js",
+  "packages/ai-chat/dist/ai-chat.es.js",
 ];
 
 test("all component Vite library bundles exist in dist/", () => {
