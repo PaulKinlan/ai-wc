@@ -3,9 +3,10 @@
  *
  * A provider is anything that can turn a prompt into text. The minimal
  * contract is a single `generate(prompt, { signal })` function that returns
- * either a `Promise<string>` or an `AsyncIterable<string>` of text deltas.
- * Optional capabilities (`summarize`, `describeImage`, `availability`) let a
- * provider use specialised APIs when it has them.
+ * a `string`, `Promise<string>`, `AsyncIterable<string>` or `ReadableStream<string>`.
+ * Optional capabilities (`summarize`, `describeImage`, `translate`,
+ * `detectLanguage`, `write`, `rewrite`, `proofread`, `generateImage`,
+ * `createChatSession`, `availability`) let providers expose specialised APIs.
  */
 
 export type Availability =
@@ -15,7 +16,17 @@ export type Availability =
   | "unavailable";
 
 /** Which capability a component needs from a provider. */
-export type Capability = "text" | "summarize" | "image" | "structured";
+export type Capability =
+  | "text"
+  | "summarize"
+  | "image"
+  | "structured"
+  | "translate"
+  | "detect-language"
+  | "write"
+  | "rewrite"
+  | "proofread"
+  | "generate-image";
 
 export type GenerateResult =
   | string
@@ -60,7 +71,87 @@ export interface DescribeImageOptions {
   onDownloadProgress?: (fraction: number) => void;
 }
 
-export type ImageSource = Blob | HTMLImageElement;
+export interface TranslateOptions extends GenerateOptions {
+  sourceLanguage?: string;
+  targetLanguage: string;
+}
+
+export interface DetectedLanguage {
+  detectedLanguage: string;
+  confidence?: number;
+}
+
+export interface WriteOptions extends GenerateOptions {
+  tone?: "formal" | "neutral" | "casual";
+  format?: "plain-text" | "markdown";
+  length?: "short" | "medium" | "long";
+  context?: string;
+}
+
+export interface RewriteOptions extends GenerateOptions {
+  tone?: "as-is" | "more-formal" | "more-casual";
+  format?: "as-is" | "plain-text" | "markdown";
+  length?: "as-is" | "shorter" | "longer";
+  context?: string;
+}
+
+export interface ProofreadCorrection {
+  correction: string;
+  startIndex?: number;
+  endIndex?: number;
+  type?: string;
+  explanation?: string;
+}
+
+export interface ProofreadResult {
+  correctedInput: string;
+  corrections?: ProofreadCorrection[];
+}
+
+export interface ProofreadOptions {
+  signal?: AbortSignal;
+  context?: string;
+  expectedInputLanguages?: string[];
+  includeCorrectionTypes?: boolean;
+  includeCorrectionExplanations?: boolean;
+  onDownloadProgress?: (fraction: number) => void;
+}
+
+export interface GenerateImageOptions {
+  signal?: AbortSignal;
+  width?: number;
+  height?: number;
+  aspectRatio?: string;
+  onDownloadProgress?: (fraction: number) => void;
+}
+
+export interface ChatSessionOptions {
+  system?: string;
+  messages?: ChatMessage[];
+  signal?: AbortSignal;
+  onDownloadProgress?: (fraction: number) => void;
+}
+
+/** Persistent multi-turn session preserving model KV cache when available. */
+export interface AIChatSession {
+  prompt(
+    input: string,
+    options?: { signal?: AbortSignal; responseSchema?: JSONSchema }
+  ): GenerateResult;
+  readonly inputUsage?: number;
+  readonly inputQuota?: number;
+  clone?(options?: { signal?: AbortSignal }): Promise<AIChatSession>;
+  destroy?(): void;
+}
+
+export type AvailabilityOptions = Record<string, unknown>;
+
+export type ImageSource =
+  | Blob
+  | HTMLImageElement
+  | ImageBitmap
+  | HTMLCanvasElement
+  | OffscreenCanvas;
 
 export type GenerateFn = (
   prompt: string,
@@ -76,8 +167,30 @@ export interface AIProvider {
     image: ImageSource,
     options: DescribeImageOptions
   ) => Promise<string>;
+  translate?: (text: string, options: TranslateOptions) => GenerateResult;
+  detectLanguage?: (
+    text: string,
+    options?: {
+      signal?: AbortSignal;
+      onDownloadProgress?: (fraction: number) => void;
+    }
+  ) => Promise<DetectedLanguage[]>;
+  write?: (prompt: string, options: WriteOptions) => GenerateResult;
+  rewrite?: (text: string, options: RewriteOptions) => GenerateResult;
+  proofread?: (
+    text: string,
+    options: ProofreadOptions
+  ) => Promise<ProofreadResult>;
+  generateImage?: (
+    prompt: string,
+    options: GenerateImageOptions
+  ) => Promise<Blob>;
+  createChatSession?: (options: ChatSessionOptions) => Promise<AIChatSession>;
   /** Defaults to "available" when omitted. */
-  availability?: (capability: Capability) => Promise<Availability>;
+  availability?: (
+    capability: Capability,
+    options?: AvailabilityOptions
+  ) => Promise<Availability>;
 }
 
 /** Anything accepted by `el.provider = ...` or `setDefaultProvider(...)`. */
@@ -150,6 +263,29 @@ export async function* streamToIterable<T>(
   }
 }
 
+/** Races a promise against `signal` so callers unblock immediately on abort. */
+export async function raceAbort<T>(
+  value: Promise<T> | T,
+  signal?: AbortSignal
+): Promise<T> {
+  if (signal?.aborted) throw abortError();
+  if (!signal) return Promise.resolve(value);
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(abortError());
+    signal.addEventListener("abort", onAbort, { once: true });
+    Promise.resolve(value).then(
+      (res) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(res);
+      },
+      (err) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(err);
+      }
+    );
+  });
+}
+
 /**
  * Consumes any `GenerateResult`, calling `onChunk` with each text delta, and
  * resolves with the full text. Rejects with an AbortError as soon as `signal`
@@ -161,21 +297,9 @@ export async function collectText(
   signal?: AbortSignal
 ): Promise<string> {
   if (signal?.aborted) throw abortError();
-  let aborted: Promise<never> | null = null;
-  let onAbort: (() => void) | null = null;
-  if (signal) {
-    aborted = new Promise<never>((_, reject) => {
-      onAbort = () => reject(abortError());
-      signal.addEventListener("abort", onAbort, { once: true });
-    });
-    aborted.catch(() => {});
-  }
-  const race = <T>(p: Promise<T> | T): Promise<T> =>
-    aborted ? Promise.race([Promise.resolve(p), aborted]) : Promise.resolve(p);
-
   let iterator: AsyncIterator<string> | null = null;
   try {
-    const resolved = await race(result);
+    const resolved = await raceAbort(result, signal);
     if (typeof resolved === "string") {
       onChunk?.(resolved, resolved);
       return resolved;
@@ -191,7 +315,7 @@ export async function collectText(
     iterator = iterable[Symbol.asyncIterator]();
     let full = "";
     while (true) {
-      const step = await race(iterator.next());
+      const step = await raceAbort(iterator.next(), signal);
       if (step.done) break;
       const delta = String(step.value ?? "");
       full += delta;
@@ -200,7 +324,6 @@ export async function collectText(
     iterator = null;
     return full;
   } finally {
-    if (signal && onAbort) signal.removeEventListener("abort", onAbort);
     // Let the provider clean up (e.g. destroy sessions); don't wait on it.
     if (iterator?.return) {
       void Promise.resolve(iterator.return()).catch(() => {});

@@ -5,10 +5,11 @@
   "type": "module",
   "main": "dist/ai-chat.es.js",
   "module": "dist/ai-chat.es.js",
-  "types": "src/ai-chat.ts",
+  "types": "dist/ai-chat.d.ts",
   "exports": {
     ".": {
-      "types": "./src/ai-chat.ts",
+      "@ai-wc/source": "./src/ai-chat.ts",
+      "types": "./dist/ai-chat.d.ts",
       "import": "./dist/ai-chat.es.js",
       "require": "./dist/ai-chat.umd.js"
     }
@@ -23,11 +24,19 @@
   },
   "wireit": {
     "build": {
-      "command": "vite build",
+      "command": "vite build && tsc -p tsconfig.build.json",
+      "dependencies": [
+        {
+          "script": "../ai-core/:build",
+          "cascade": false
+        }
+      ],
       "files": [
         "src/**/*",
         "../ai-core/src/**/*",
-        "vite.config.ts"
+        "vite.config.ts",
+        "tsconfig.json",
+        "tsconfig.build.json"
       ],
       "output": [
         "dist/**"

@@ -11,5 +11,9 @@ export default defineConfig({
       name: "AiChat",
       fileName: (format: string) => `ai-chat.${format}.js`,
     },
+    rollupOptions: {
+      external: ["@ai-wc/core"],
+      output: { globals: { "@ai-wc/core": "AiCore" } },
+    },
   },
 });

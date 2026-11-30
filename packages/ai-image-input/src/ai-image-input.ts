@@ -1,317 +1,328 @@
-import { GoogleGenAI } from "@google/genai";
-function base64ToBlob(base64: string, contentType: string = ""): Blob {
-  // Split the Base64 string into two parts: the metadata and the data
-  const byteCharacters = atob(base64.split(",")[1] || base64);
+import {
+  AIElement,
+  AIUnavailableError,
+  define,
+  isAbortError,
+  raceAbort,
+  type AIProvider,
+  type Availability,
+  type GenerateImageOptions,
+} from "@ai-wc/core";
 
-  // Create an array of byte codes
-  const byteNumbers = new Array(byteCharacters.length);
-  for (let i = 0; i < byteCharacters.length; i++) {
-    byteNumbers[i] = byteCharacters.charCodeAt(i);
-  }
+export * from "@ai-wc/core";
 
-  // Convert the byte codes into a Uint8Array
-  const byteArray = new Uint8Array(byteNumbers);
+export type GenerateImageHandler = (
+  prompt: string,
+  options: GenerateImageOptions
+) => Promise<Blob>;
 
-  // Create a Blob from the Uint8Array
-  return new Blob([byteArray], { type: contentType });
+const css = /* css */ `
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.row input[type="file"] { flex: 1 1 11rem; inline-size: 100%; max-inline-size: 100%; min-inline-size: 0; }
+#preview-wrap {
+  margin-block-start: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+#preview {
+  max-inline-size: 100%;
+  max-block-size: 14rem;
+  border-radius: 8px;
+  border: 1px solid var(--ai-border, var(--_border));
+}
+dialog {
+  border: 1px solid var(--ai-border, var(--_border));
+  border-radius: var(--ai-radius, 12px);
+  background: var(--ai-surface, var(--_surface));
+  color: var(--ai-text, var(--_text));
+  inline-size: min(26rem, calc(100vw - 2rem));
+  padding: 1rem;
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+dialog h3 { margin: 0 0 0.5rem; font-size: 1.05em; }
+`;
+
+const html = /* html */ `
+<div class="row">
+  <input type="file" id="file" accept="image/*" part="file-input" aria-label="Choose image">
+  <button type="button" id="open-gen" part="generate-button" hidden>Generate with AI</button>
+</div>
+<div id="preview-wrap" part="preview" hidden>
+  <img id="preview" alt="Selected image preview">
+  <button type="button" id="clear" part="clear-button">Clear image</button>
+</div>
+<dialog id="dialog" part="dialog" aria-labelledby="dlg-title">
+  <form method="dialog" id="gen-form">
+    <h3 id="dlg-title">Generate image with AI</h3>
+    <label for="prompt">Prompt</label>
+    <textarea id="prompt" rows="3" part="textarea" placeholder="Describe the image you want to create…"></textarea>
+    <div class="actions">
+      <button type="submit" class="primary" id="submit" part="button">Generate</button>
+      <button type="button" id="stop" part="stop-button" hidden>Stop</button>
+      <button type="button" id="cancel" part="dismiss-button">Cancel</button>
+    </div>
+  </form>
+</dialog>
+<progress class="download-progress" data-download-progress max="1" value="0" hidden></progress>
+<p class="status" role="status" aria-live="polite" aria-atomic="true" part="status"></p>
+`;
+
+function extensionForMime(mime: string): string {
+  if (mime.includes("svg")) return "svg";
+  if (mime.includes("jpeg") || mime.includes("jpg")) return "jpg";
+  if (mime.includes("webp")) return "webp";
+  return "png";
 }
 
-class AiImageInput extends HTMLElement {
+/**
+ * `<ai-image-input>` is a form-associated `<input type="file" accept="image/*">`
+ * with an optional `<dialog>` to generate an image through a plugged-in
+ * `generateImage` handler or provider. Revokes ObjectURLs automatically.
+ *
+ * Events: `ai-start`, `ai-abort`, `ai-complete` ({ file, blob }), `ai-error`,
+ * `change`.
+ */
+export class AiImageInput extends AIElement {
   static formAssociated = true;
+  static observedAttributes = ["disabled", "accept"];
+  protected readonly capability = "generate-image" as const;
 
-  private internals: ElementInternals;
-  private fileInputElement!: HTMLInputElement;
-  private dialogElement!: HTMLDialogElement;
-  private promptTextElement!: HTMLTextAreaElement;
-  private generatedImage: string | null = null;
-  private isGenerating = false;
-  private longPressTimer: number | null = null;
-  private generationState: "idle" | "prompt" | "generating" | "done" | "error" =
-    "idle";
+  #internals: ElementInternals;
+  #generateImage: GenerateImageHandler | null = null;
+  #fileInput: HTMLInputElement;
+  #openGen: HTMLButtonElement;
+  #previewWrap: HTMLElement;
+  #previewImg: HTMLImageElement;
+  #dialog: HTMLDialogElement;
+  #promptEl: HTMLTextAreaElement;
+  #submitBtn: HTMLButtonElement;
+  #stopBtn: HTMLButtonElement;
+  #file: File | null = null;
+  #objectUrl: string | null = null;
 
   constructor() {
-    super();
-    this.internals = this.attachInternals();
-    this.attachShadow({ mode: "open" });
+    super(css, html);
+    this.#internals = this.attachInternals();
+    const root = this.shadowRoot!;
+    this.#fileInput = root.querySelector("#file")!;
+    this.#openGen = root.querySelector("#open-gen")!;
+    this.#previewWrap = root.querySelector("#preview-wrap")!;
+    this.#previewImg = root.querySelector("#preview")!;
+    this.#dialog = root.querySelector("#dialog")!;
+    this.#promptEl = root.querySelector("#prompt")!;
+    this.#submitBtn = root.querySelector("#submit")!;
+    this.#stopBtn = root.querySelector("#stop")!;
 
-    if (this.shadowRoot) {
-      this.shadowRoot.innerHTML = `
-        <style>
-          :host {
-            display: inline-block;
-            position: relative;
-          }
-
-          #generate-overlay {
-            position: absolute;
-            inset: 0;
-            background: Canvas;
-            display: none;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-          }
-
-          #generate-preview {
-            max-width: 100%;
-            max-height: 100%;
-          }
-
-          :host(.generate) #generate-overlay {
-            display: flex;
-            cursor: pointer;
-          }
-
-          :host(.generate) #fileInput, :host(.generate) slot {
-            visibility: hidden;
-          }
-
-          #promptDialog {
-            width: 400px;
-          }
-          #prompt {
-            width: 100%;
-          }
-        </style>
-        <input type="file" id="fileInput" accept="image/*" />
-        <slot></slot>
-        <div id="generate-overlay">
-          <div id="generate-text">Generate image</div>
-          <div id="generate-progress" style="display: none">
-            Generating, please wait...
-          </div>
-          <img id="generate-preview" style="display: none" />
-          <div id="generate-error" style="display: none">
-            Error generating image. Please try again.
-          </div>
-        </div>
-        <dialog id="promptDialog">
-          <h3>Generate Image with AI</h3>
-          <p>Enter a prompt to generate an image.</p>
-          <textarea id="prompt" name="prompt" rows="4"></textarea>
-          <button type="button" id="submit">Generate</button>
-          <button type="button" id="closeDialog">Close</button>
-        </dialog>
-      `;
-
-      this.fileInputElement = this.shadowRoot.querySelector(
-        "#fileInput"
-      ) as HTMLInputElement;
-      this.dialogElement = this.shadowRoot.querySelector(
-        "#promptDialog"
-      ) as HTMLDialogElement;
-      this.promptTextElement = this.shadowRoot.querySelector(
-        "#prompt"
-      ) as HTMLTextAreaElement;
-
-      const submitButton = this.shadowRoot.querySelector(
-        "#submit"
-      ) as HTMLButtonElement;
-      const closeDialogButton = this.shadowRoot.querySelector(
-        "#closeDialog"
-      ) as HTMLButtonElement;
-
-      this.addEventListener("click", this.handleHostClick.bind(this));
-      this.fileInputElement.addEventListener(
-        "change",
-        this.handleFileSelection.bind(this)
-      );
-      submitButton.addEventListener(
-        "click",
-        this.handlePromptSubmit.bind(this)
-      );
-      closeDialogButton.addEventListener("click", () =>
-        this.dialogElement.close()
-      );
-    }
-  }
-
-  connectedCallback() {
-    window.addEventListener("keydown", this.handleKeyDown.bind(this));
-    window.addEventListener("keyup", this.handleKeyUp.bind(this));
-    this.addEventListener("touchstart", this.handleTouchStart.bind(this));
-    this.addEventListener("touchend", this.handleTouchEnd.bind(this));
-  }
-
-  disconnectedCallback() {
-    window.removeEventListener("keydown", this.handleKeyDown.bind(this));
-    window.removeEventListener("keyup", this.handleKeyUp.bind(this));
-    this.removeEventListener("touchstart", this.handleTouchStart.bind(this));
-    this.removeEventListener("touchend", this.handleTouchEnd.bind(this));
-  }
-
-  private handleKeyDown(event: KeyboardEvent) {
-    if (event.altKey || event.ctrlKey) {
-      this.isGenerating = true;
-      this.updateState("prompt");
-    }
-  }
-
-  private handleKeyUp(event: KeyboardEvent) {
-    if (!event.altKey && !event.ctrlKey) {
-      this.isGenerating = false;
-      if (this.generationState === "prompt" && !this.dialogElement.open) {
-        this.updateState("idle");
+    this.#fileInput.addEventListener("change", () => {
+      const file = this.#fileInput.files?.[0] ?? null;
+      this.#setFile(file);
+      if (file) {
+        this.setState("done", `Selected ${file.name}.`);
+        this.dispatchEvent(new Event("change", { bubbles: true }));
       }
-    }
-  }
-
-  private handleTouchStart(_event: TouchEvent) {
-    this.longPressTimer = window.setTimeout(() => {
-      this.isGenerating = true;
-      this.classList.add("generate");
-      this.longPressTimer = null;
-    }, 500);
-  }
-
-  private handleTouchEnd(_event: TouchEvent) {
-    if (this.longPressTimer) {
-      clearTimeout(this.longPressTimer);
-      this.longPressTimer = null;
-    }
-
-    // A small delay to allow the click to register.
-    setTimeout(() => {
-      this.isGenerating = false;
-      this.classList.remove("generate");
-    }, 200);
-  }
-
-  private handleFileSelection(event: Event) {
-    const target = event.target as HTMLInputElement;
-    const file = target.files?.[0];
-
-    if (file) {
-      this.internals.setFormValue(file);
-    }
-  }
-
-  private handleHostClick(event: MouseEvent) {
-    if (this.isGenerating) {
+    });
+    this.#openGen.addEventListener("click", () => this.#openDialog());
+    root.querySelector("#clear")!.addEventListener("click", () => {
+      this.#clearFile();
+      this.setState("idle", "Cleared image.");
+      this.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    root.querySelector("#gen-form")!.addEventListener("submit", (event) => {
       event.preventDefault();
-      this.dialogElement.showModal();
-    }
-  }
-
-  private async handlePromptSubmit(event: Event) {
-    event.preventDefault();
-    const prompt = this.promptTextElement.value;
-    if (!prompt) {
-      return;
-    }
-
-    this.dialogElement.close();
-    this.updateState("generating");
-    await this.generateImage(prompt);
-  }
-
-  private updateState(state: AiImageInput["generationState"]) {
-    this.generationState = state;
-
-    const generateText = this.shadowRoot?.querySelector(
-      "#generate-text"
-    ) as HTMLElement;
-    const generateProgress = this.shadowRoot?.querySelector(
-      "#generate-progress"
-    ) as HTMLElement;
-    const generatePreview = this.shadowRoot?.querySelector(
-      "#generate-preview"
-    ) as HTMLImageElement;
-    const generateError = this.shadowRoot?.querySelector(
-      "#generate-error"
-    ) as HTMLElement;
-
-    generateText.style.display = "none";
-    generateProgress.style.display = "none";
-    generatePreview.style.display = "none";
-    generateError.style.display = "none";
-
-    switch (state) {
-      case "idle":
-        this.classList.remove("generate");
-        generateText.style.display = "block";
-        break;
-      case "prompt":
-        this.classList.add("generate");
-        generateText.style.display = "block";
-        break;
-      case "generating":
-        this.classList.add("generate");
-        generateProgress.style.display = "block";
-        break;
-      case "done":
-        this.classList.add("generate");
-        generatePreview.style.display = "block";
-        break;
-      case "error":
-        this.classList.add("generate");
-        generateError.style.display = "block";
-        break;
-    }
-  }
-
-  private async generateImage(prompt: string) {
-    const apiKey = localStorage.getItem("GEMINI_API_KEY");
-    if (!apiKey) {
-      console.error("Gemini API key not found in local storage.");
-      this.updateState("error");
-      return;
-    }
-
-    const genAI = new GoogleGenAI({ apiKey });
-
-    try {
-      const response = await genAI.models.generateImages({
-        model: "models/imagen-4.0-generate-preview-06-06",
-        prompt: prompt,
-        config: {
-          numberOfImages: 1,
-          outputMimeType: "image/jpeg",
-          aspectRatio: "1:1",
-        },
-      });
-
-      if (response?.generatedImages) {
-        for (let i = 0; i < response.generatedImages.length; i++) {
-          if (!response.generatedImages?.[i]?.image?.imageBytes) {
-            continue;
-          }
-          const fileName = `image_${i}.jpeg`;
-          const { image } = response.generatedImages[i];
-          if (!image || !image.imageBytes) {
-            console.error("No image data found in the response.");
-            continue;
-          }
-
-          const { imageBytes, mimeType } = image;
-          const blob = base64ToBlob(imageBytes, mimeType);
-          const file = new File([blob], fileName, { type: mimeType });
-
-          this.internals.setFormValue(file);
-
-          const previewUrl = URL.createObjectURL(blob);
-          const generatePreview = this.shadowRoot?.querySelector(
-            "#generate-preview"
-          ) as HTMLImageElement;
-          generatePreview.src = previewUrl;
-
-          this.updateState("done");
-
-          break;
-        }
+      void this.generate();
+    });
+    this.#stopBtn.addEventListener("click", () => this.abort());
+    root.querySelector("#cancel")!.addEventListener("click", () => this.#closeDialog());
+    this.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && this.busy) {
+        event.preventDefault();
+        this.abort();
       }
-    } catch (error) {
-      console.error("Error generating image:", error);
-      this.updateState("error");
+    });
+  }
+
+  get generateImage(): GenerateImageHandler | null {
+    return this.#generateImage;
+  }
+  set generateImage(handler: GenerateImageHandler | null) {
+    this.#generateImage = handler;
+    if (this.isConnected) void this.refreshAvailability();
+    else this.updateControls();
+  }
+
+  get value(): File | null {
+    return this.#file;
+  }
+
+  get name(): string {
+    return this.getAttribute("name") ?? "";
+  }
+
+  disconnectedCallback(): void {
+    this.#revokeObjectUrl();
+    super.disconnectedCallback();
+  }
+
+  attributeChangedCallback(
+    name: string,
+    _old: string | null,
+    value: string | null
+  ): void {
+    if (name === "accept") {
+      this.#fileInput.accept = value || "image/*";
+    } else if (name === "disabled") {
+      this.updateControls();
     }
   }
 
-  get value() {
-    return this.generatedImage;
+  formDisabledCallback(disabled: boolean): void {
+    this.#fileInput.disabled = disabled;
+    this.#openGen.disabled = disabled;
+  }
+
+  formResetCallback(): void {
+    this.#clearFile();
+    this.setState("idle", "");
+  }
+
+  formStateRestoreCallback(state: string | File | FormData | null): void {
+    if (state instanceof File) this.#setFile(state);
+  }
+
+  protected supports(provider: AIProvider): boolean {
+    return Boolean(this.#generateImage || provider.generateImage);
+  }
+
+  protected async probeAvailability(
+    provider: AIProvider
+  ): Promise<Availability> {
+    if (this.#generateImage) return "available";
+    return super.probeAvailability(provider);
+  }
+
+  protected unavailableMessage(): string {
+    return "Choose an image file, or configure generateImage / an image provider for AI generation.";
+  }
+
+  async generate(prompt = this.#promptEl.value): Promise<File | null> {
+    const clean = prompt.trim();
+    if (!clean) {
+      this.setState("idle", "Enter an image prompt first.");
+      this.#promptEl.focus();
+      return null;
+    }
+    const handler: GenerateImageHandler | undefined =
+      this.#generateImage ??
+      this.activeProvider.generateImage?.bind(this.activeProvider);
+    if (!handler) {
+      this.setState("error", "No image generation handler is configured.");
+      return null;
+    }
+
+    const signal = this.beginRun("generate-image");
+    this.setState("loading", "Generating image…");
+    try {
+      const blob = await raceAbort(
+        handler(clean, {
+          signal,
+          onDownloadProgress: this.onDownloadProgress,
+        }),
+        signal
+      );
+      if (!(blob instanceof Blob)) {
+        throw new AIUnavailableError("Image handler must resolve to a Blob.");
+      }
+      const ext = extensionForMime(blob.type || "image/png");
+      const file = new File([blob], `generated.${ext}`, {
+        type: blob.type || "image/png",
+      });
+      this.#setFile(file);
+      this.#closeDialog();
+      this.setState("done", "Generated image ready.");
+      this.emit("ai-complete", { file, blob });
+      this.dispatchEvent(new Event("change", { bubbles: true }));
+      return file;
+    } catch (error) {
+      if (isAbortError(error, signal)) return null;
+      this.setState("error", this.errorMessage(error));
+      this.emit("ai-error", { error });
+      return null;
+    } finally {
+      this.endRun(signal);
+    }
+  }
+
+  #openDialog(): void {
+    if (typeof this.#dialog.showModal === "function") {
+      try {
+        this.#dialog.showModal();
+      } catch {
+        this.#dialog.setAttribute("open", "");
+      }
+    } else {
+      this.#dialog.setAttribute("open", "");
+    }
+    this.#promptEl.focus();
+  }
+
+  #closeDialog(): void {
+    if (typeof this.#dialog.close === "function") {
+      try {
+        this.#dialog.close();
+      } catch {
+        this.#dialog.removeAttribute("open");
+      }
+    } else {
+      this.#dialog.removeAttribute("open");
+    }
+  }
+
+  #revokeObjectUrl(): void {
+    if (this.#objectUrl && typeof URL.revokeObjectURL === "function") {
+      URL.revokeObjectURL(this.#objectUrl);
+    }
+    this.#objectUrl = null;
+  }
+
+  #setFile(file: File | null): void {
+    this.#revokeObjectUrl();
+    this.#file = file;
+    this.#internals.setFormValue(file);
+    if (!file) {
+      this.#previewWrap.hidden = true;
+      this.#previewImg.removeAttribute("src");
+      return;
+    }
+    if (typeof URL.createObjectURL === "function") {
+      this.#objectUrl = URL.createObjectURL(file);
+      this.#previewImg.src = this.#objectUrl;
+    }
+    this.#previewWrap.hidden = false;
+  }
+
+  #clearFile(): void {
+    this.#fileInput.value = "";
+    this.#setFile(null);
+  }
+
+  protected updateControls(): void {
+    const busy = this.busy;
+    const disabled = this.hasAttribute("disabled");
+    const canGenerate = this.supports(this.activeProvider) && this.availability !== "unavailable";
+    this.#fileInput.disabled = disabled;
+    this.#openGen.hidden = !canGenerate;
+    this.#openGen.disabled = disabled || busy;
+    this.#submitBtn.disabled = busy || !canGenerate;
+    this.#stopBtn.hidden = !busy;
   }
 }
 
-customElements.define("ai-image-input", AiImageInput);
+define("ai-image-input", AiImageInput);
 
-export { AiImageInput };
+declare global {
+  interface HTMLElementTagNameMap {
+    "ai-image-input": AiImageInput;
+  }
+}

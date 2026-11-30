@@ -1,0 +1,33 @@
+# AI Web Components (ai-wc)
+
+Drop-in, accessible, zero-key Web Components for Chrome Built-in AI and pluggable providers.
+
+## Packages & Custom Elements
+
+- `ai-wc` / `ai-wc/bundle`: umbrella package + single-file CDN bundle registering all 10 elements
+- `@ai-wc/core`: `AIProvider`, `chromeBuiltInProvider`, `createFallbackProvider`, `createHttpProvider`, `createOpenAIProvider`, `setDefaultProvider`, `AIElement`, `renderSafeMarkdown`, `renderWordDiff`
+- `<ai-provider>` (`@ai-wc/provider`): Declaratively scopes an AIProvider (including hybrid Chrome Built-in AI -> HTTP/OpenAI fallback) to descendants via the WCCG Context Protocol.
+- `<ai-summarize>` (`@ai-wc/summarize`): Summarizes slotted text or a referenced element (for/target) via the Summarizer API or any AIProvider.
+- `<ai-alt-text>` (`@ai-wc/alt-text`): Suggests accessible alt text for an image with an editable review box and applies img.alt only on confirmation.
+- `<ai-form-fill>` (`@ai-wc/form-fill`): Extracts structured form field values from natural language (or images/dictation), renders an editable review table, supports Undo and WebMCP tool registration.
+- `<ai-chat>` (`@ai-wc/chat`): Accessible streaming multi-turn chat component with persistent session reuse, safe DOM Markdown rendering, copy/regenerate controls, starter suggestions, and optional storage persistence.
+- `<ai-translate>` (`@ai-wc/translate`): Translates slotted text or a target element using Chrome's Translator and LanguageDetector APIs or any AIProvider.
+- `<ai-proofread>` (`@ai-wc/proofread`): Proofreads inputs/textareas with Chrome's Proofreader API or a provider, rendering a word-level diff preview with Apply/Undo.
+- `<ai-rewrite>` (`@ai-wc/rewrite`): Rewrites or drafts text with tone and length controls via Chrome's Rewriter/Writer APIs or any AIProvider, with diff preview & Undo.
+- `<ai-date-input>` (`@ai-wc/date-input`): Form-associated native date input with a CSS Anchor-positioned natural-language popover (built-in offline parser + AI fallback).
+- `<ai-image-input>` (`@ai-wc/image-input`): Form-associated image file input with optional pluggable AI image generation dialog and preview.
+
+## Hybrid Fallback Example
+
+```html
+<ai-provider mode="hybrid" url="/api/ai">
+  <ai-summarize type="key-points">Article text…</ai-summarize>
+  <ai-translate target-language="es">Hello world</ai-translate>
+  <ai-chat></ai-chat>
+</ai-provider>
+```
+
+## Machine-Readable Endpoints
+
+- Custom Elements Manifest: `/custom-elements.json`
+- LLM summary: `/llms.txt`

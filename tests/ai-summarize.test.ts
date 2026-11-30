@@ -8,7 +8,7 @@ import {
   flush,
   gatedProvider,
   hangingProvider,
-  shadow,
+  shadowCss,
   waitFor,
 } from "./helpers";
 
@@ -39,9 +39,30 @@ describe("<ai-summarize>", () => {
     expect($(el, "#output").getAttribute("role")).toBe("region");
     expect($(el, "#output").getAttribute("aria-label")).toBe("Summary");
     expect($<HTMLButtonElement>(el, "#run").type).toBe("button");
-    const css = shadow(el).querySelector("style")!.textContent!;
+    const css = shadowCss(el);
     expect(css).toContain("color-scheme: light dark");
     expect(css).toContain("light-dark(");
+  });
+
+  it("supports for= target, renders markdown bullet lists safely, and reveals Copy button", async () => {
+    const p = document.createElement("p");
+    p.id = "article";
+    p.textContent = "Source paragraph text.";
+    const el = make("");
+    el.setAttribute("for", "article");
+    el.provider = {
+      summarize: async () => "- Point one\n- Point two",
+      generate: vi.fn(),
+    };
+    document.body.append(p, el);
+    await flush();
+    expect(el.sourceText).toBe("Source paragraph text.");
+    const copyBtn = $<HTMLButtonElement>(el, "#copy");
+    expect(copyBtn.hidden).toBe(true);
+    await el.summarize();
+    expect($(el, "#output ul")).toBeTruthy();
+    expect(el.shadowRoot!.querySelectorAll("#output li")).toHaveLength(2);
+    expect(copyBtn.hidden).toBe(false);
   });
 
   it("shows an unavailable state without Chrome AI or a provider", async () => {

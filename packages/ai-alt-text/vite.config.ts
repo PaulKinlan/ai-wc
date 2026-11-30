@@ -11,5 +11,9 @@ export default defineConfig({
       name: "AiAltText",
       fileName: (format: string) => `ai-alt-text.${format}.js`,
     },
+    rollupOptions: {
+      external: ["@ai-wc/core"],
+      output: { globals: { "@ai-wc/core": "AiCore" } },
+    },
   },
 });

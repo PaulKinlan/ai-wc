@@ -4,48 +4,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Web Component Example</title>
-  <script type="module" src="./main.ts"></script>
+  <meta name="color-scheme" content="light dark">
+  <title>&lt;ai-image-input&gt; Example — AI Web Components</title>
+  <link rel="stylesheet" href="./demo.css">
+  <script type="module" src="./demo-subpage.ts"></script>
 </head>
 
 <body>
-  <h1>AI Image Input Component</h1>
-
-  <form id="imageInputForm">
-    <p>This page demonstrates the usage of the Image Input Web Component.</p>
-    <input type="hidden" name="test" value="test">
-    <ai-image-input name="image"></ai-image-input>
-    <br>
-    <input type="submit">
-  </form>
-  <div id="image-output"></div>
-  <script>
-    const form = document.getElementById('imageInputForm');
-    form.addEventListener('submit', handleImageSubmit);
-
-    function handleImageSubmit(event) {
-      event.preventDefault();
-      const formData = new FormData(event.target);
-      const image = formData.get('image');
-      const container = document.getElementById('image-output');
-      if (container) {
-        container.innerHTML = ''; // Clear previous image
-      }
-
-      if (image && container) {
-        const img = document.createElement('img');
-        img.style.maxWidth = '400px';
-        img.style.maxHeight = '400px';
-        if (typeof image === 'string') {
-          img.src = image;
-        } else if (image instanceof File) {
-          img.src = URL.createObjectURL(image);
-        }
-        container.appendChild(img);
-      }
-    }
-  </script>
-
+  <div class="wrap">
+    <p><a href="./">&larr; Back to full playground</a></p>
+    <section class="demo">
+      <h1><code>&lt;ai-image-input&gt;</code> Standalone Demo</h1>
+      <p>Form-associated file input with pluggable AI image generation dialog.</p>
+      <form id="imageInputForm" class="demo-form">
+        <ai-image-input name="image"></ai-image-input>
+        <button type="submit">Submit form</button>
+      </form>
+      <div id="image-output"></div>
+    </section>
+  </div>
 </body>
 
 </html>

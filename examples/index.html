@@ -5,188 +5,305 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <title>AI Web Components — drop-in, zero-key, on-device AI</title>
-  <meta name="description" content="Accessible drop-in Web Components powered by Chrome Built-in AI with a pluggable provider interface.">
+  <script>
+    {
+      try {
+        const saved = localStorage.getItem("ai-wc-theme");
+        if (saved === "light" || saved === "dark") {
+          document.querySelector('meta[name="color-scheme"]').content = saved;
+          document.documentElement.classList.add("theme-" + saved);
+        }
+      } catch {}
+    }
+  </script>
+  <title>AI Web Components — zero-key, hybrid on-device AI</title>
+  <meta name="description" content="Drop-in accessible Web Components powered by Chrome Built-in AI with declarative <ai-provider> hybrid fallback.">
   <link rel="stylesheet" href="./demo.css">
-  <script type="module" src="./main.ts"></script>
   <script type="module" src="./demo.ts"></script>
 </head>
 
 <body>
-  <header class="site-header">
-    <h1>AI Web Components</h1>
-    <p>Drop-in, accessible, zero-key Web Components. They use <a href="https://developer.chrome.com/docs/ai/built-in">Chrome Built-in AI</a> by default and accept any <code>generate(prompt, { signal })</code> provider.</p>
-    <div class="provider-bar" role="group" aria-labelledby="provider-heading">
-      <h2 id="provider-heading" class="visually-hidden">Provider</h2>
-      <label class="switch"><input type="checkbox" id="mock-toggle"> Use mock provider (works without Chrome AI)</label>
-      <p id="provider-status" role="status" aria-live="polite"></p>
-    </div>
-  </header>
+  <a class="skip-link visually-hidden" href="#main-content">Skip to playground</a>
+  <div class="wrap">
+    <header class="site-header">
+      <div class="header-top">
+        <div>
+          <h1>AI Web Components</h1>
+          <p class="lead">10 zero-dependency, accessible custom elements powered by <a href="https://developer.chrome.com/docs/ai/built-in" target="_blank" rel="noopener">Chrome Built-in AI</a> with declarative <code>&lt;ai-provider&gt;</code> hybrid fallback.</p>
+        </div>
+        <div class="header-actions">
+          <a class="header-link" href="/custom-elements.json">custom-elements.json</a>
+          <a class="header-link" href="/llms.txt">llms.txt</a>
+          <a class="header-link" href="/translate.html">Translate page</a>
+          <a class="header-link" href="/image.html">Image page</a>
+          <button type="button" id="theme-toggle" class="pill-btn">Theme: System</button>
+        </div>
+      </div>
 
-  <main>
-    <section class="demo" aria-labelledby="sum-h">
-      <h2 id="sum-h"><code>&lt;ai-summarize&gt;</code></h2>
-      <p>Summarizes its slotted text, or any element via <code>target="selector"</code>.</p>
-      <ai-summarize type="key-points" length="medium">
-        Chrome's built-in AI runs Gemini Nano directly in the browser. Because the model runs on device, user data never
-        leaves the machine and there is no per-request cost. Developers can use task APIs such as the Summarizer and the
-        Prompt API from plain JavaScript. Web Components make these capabilities reusable across any framework. A
-        provider interface means the same component can fall back to a server model when on-device AI is missing.
-      </ai-summarize>
-      <pre><code>&lt;ai-summarize type="key-points"&gt;Long text…&lt;/ai-summarize&gt;</code></pre>
-    </section>
+      <section class="panel" aria-labelledby="diag-heading">
+        <div class="panel-head">
+          <h2 id="diag-heading">Chrome Built-in AI Diagnostics</h2>
+          <button type="button" id="reprobe-btn" class="pill-btn">Re-check APIs</button>
+        </div>
+        <div id="diag-grid" class="diag-grid"></div>
+        <details class="flags-details">
+          <summary>How to test on-device models in Chrome</summary>
+          <p>Enable <code>chrome://flags/#prompt-api-for-gemini-nano</code>, <code>#summarization-api-for-gemini-nano</code>, <code>#writer-api-for-gemini-nano</code>, <code>#rewriter-api-for-gemini-nano</code>, and <code>#proofreader-api-for-gemini-nano</code> in Chrome, then switch Provider Mode below to Chrome Built-in AI.</p>
+        </details>
+      </section>
 
-    <section class="demo" aria-labelledby="alt-h">
-      <h2 id="alt-h"><code>&lt;ai-alt-text&gt;</code></h2>
-      <p>Suggests alt text for an image. Nothing is written to <code>alt</code> until you apply it.</p>
-      <ai-alt-text>
-        <img src="/sample-landscape.svg" width="480" height="300"
-          data-mock-alt="Illustrated landscape with a yellow sun over green, snow-capped hills and a blue lake">
-      </ai-alt-text>
-      <pre><code>&lt;ai-alt-text&gt;&lt;img src="photo.jpg"&gt;&lt;/ai-alt-text&gt;</code></pre>
-    </section>
+      <section class="panel" aria-labelledby="provider-heading">
+        <div class="panel-head">
+          <h2 id="provider-heading">Provider &amp; Theme Customizer</h2>
+          <p id="provider-status" class="hint" role="status" aria-live="polite"></p>
+        </div>
+        <div class="controls-grid">
+          <div class="control-group">
+            <label for="provider-mode">Provider mode (<code>&lt;ai-provider&gt;</code>)</label>
+            <select id="provider-mode">
+              <option value="mock">Offline Mock Provider (works in any browser)</option>
+              <option value="built-in">Chrome Built-in AI (on-device)</option>
+              <option value="hybrid-http">Hybrid Fallback (Chrome AI → HTTP router URL)</option>
+              <option value="hybrid-openai">Hybrid Fallback (Chrome AI → OpenAI-compatible)</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label>Accent (<code>--ai-accent</code>)</label>
+            <div class="swatches" role="group" aria-label="Accent color">
+              <button type="button" class="swatch" data-accent-l="#0b57d0" data-accent-d="#a8c7fa" style="background:#0b57d0" aria-pressed="true" title="Blue"></button>
+              <button type="button" class="swatch" data-accent-l="#0f766e" data-accent-d="#5eead4" style="background:#0f766e" aria-pressed="false" title="Teal"></button>
+              <button type="button" class="swatch" data-accent-l="#6d28d9" data-accent-d="#c4b5fd" style="background:#6d28d9" aria-pressed="false" title="Violet"></button>
+              <button type="button" class="swatch" data-accent-l="#b45309" data-accent-d="#fcd34d" style="background:#b45309" aria-pressed="false" title="Amber"></button>
+            </div>
+          </div>
+          <div class="control-group">
+            <label for="radius-range">Corner radius (<code>--ai-radius</code>)</label>
+            <input id="radius-range" type="range" min="0" max="24" value="12">
+          </div>
+        </div>
+        <div id="hybrid-fields" class="hybrid-fields" hidden>
+          <div class="control-group">
+            <label for="remote-url">Fallback URL</label>
+            <input id="remote-url" type="url" value="/api/ai" placeholder="/api/ai or https://api.openai.com/v1">
+          </div>
+          <div class="control-group" id="remote-model-group" hidden>
+            <label for="remote-model">Model</label>
+            <input id="remote-model" type="text" value="gpt-4o-mini" placeholder="gpt-4o-mini">
+          </div>
+        </div>
+      </section>
+    </header>
 
-    <section class="demo" aria-labelledby="form-h">
-      <h2 id="form-h"><code>&lt;ai-form-fill&gt;</code></h2>
-      <p>Turns a sentence into structured values for a form, shows a preview, and fills only after you confirm.</p>
-      <ai-form-fill for="demo-form">
-        <span slot="label">Describe yourself in a sentence</span>
-      </ai-form-fill>
-      <form id="demo-form" class="demo-form">
-        <label for="f-name">Full name</label><input id="f-name" name="name" autocomplete="name">
-        <label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email">
-        <label for="f-company">Company</label><input id="f-company" name="company" autocomplete="organization">
-        <label for="f-team">Team size</label><input id="f-team" name="teamSize" type="number" min="1">
-        <label for="f-plan">Plan</label>
-        <select id="f-plan" name="plan">
-          <option value="">Choose…</option>
-          <option value="starter">Starter</option>
-          <option value="pro">Pro</option>
-          <option value="enterprise">Enterprise</option>
-        </select>
-        <label class="inline"><input type="checkbox" name="newsletter"> Newsletter</label>
-        <label for="f-msg">Message</label><textarea id="f-msg" name="message" rows="2"></textarea>
-        <button type="submit">Submit</button>
-        <output id="demo-form-output" for="demo-form"></output>
-      </form>
-      <p class="hint">Try: “I'm Ada Lovelace from Analytical Engines, ada@example.com, team of 12 on the pro plan, sign me up for the newsletter. Looking forward to the demo.”</p>
-    </section>
+    <main id="main-content" tabindex="-1">
+      <ai-provider id="playground-provider" mode="built-in">
+        <div class="playground-grid">
+          <section class="demo" aria-labelledby="sum-h">
+            <div class="demo-head">
+              <div>
+                <h2 id="sum-h"><code>&lt;ai-summarize&gt;</code></h2>
+                <p>Summarizes slotted content or <code>for</code>/<code>target</code> with Markdown list formatting and Copy.</p>
+              </div>
+              <button type="button" class="copy-snippet" data-snippet="summarize">Copy HTML</button>
+            </div>
+            <div class="inline-controls">
+              <label for="sum-type">Type</label>
+              <select id="sum-type">
+                <option value="key-points">key-points</option>
+                <option value="tldr">tldr</option>
+                <option value="teaser">teaser</option>
+                <option value="headline">headline</option>
+              </select>
+              <label for="sum-len">Length</label>
+              <select id="sum-len">
+                <option value="short">short</option>
+                <option value="medium" selected>medium</option>
+                <option value="long">long</option>
+              </select>
+            </div>
+            <ai-summarize id="demo-summarize" type="key-points" length="medium">
+              Chrome's built-in AI runs Gemini Nano directly in the browser. Because models execute locally, user text stays private and requests carry zero token cost. Standardized Web Components wrap these task APIs cleanly so any framework or plain HTML page can adopt them progressively with an optional server fallback via &lt;ai-provider&gt;.
+            </ai-summarize>
+          </section>
 
-    <section class="demo" aria-labelledby="chat-h">
-      <h2 id="chat-h"><code>&lt;ai-chat&gt;</code></h2>
-      <p>Compact streaming chat with Stop. Model text is rendered as text only.</p>
-      <ai-chat system="You are a concise, friendly assistant for web developers."></ai-chat>
-    </section>
+          <section class="demo" aria-labelledby="trans-h">
+            <div class="demo-head">
+              <div>
+                <h2 id="trans-h"><code>&lt;ai-translate&gt;</code></h2>
+                <p>Auto-detects source language via <code>LanguageDetector</code> and streams translations.</p>
+              </div>
+              <button type="button" class="copy-snippet" data-snippet="translate">Copy HTML</button>
+            </div>
+            <div class="inline-controls">
+              <label for="trans-target">Target</label>
+              <select id="trans-target">
+                <option value="en" selected>English (en)</option>
+                <option value="es">Spanish (es)</option>
+                <option value="fr">French (fr)</option>
+                <option value="ja">Japanese (ja)</option>
+              </select>
+              <button type="button" id="trans-sample" class="pill-btn">Switch sample</button>
+            </div>
+            <ai-translate id="demo-translate" target-language="en">
+              <span id="trans-text">私はティーポットです と とても幸せです。</span>
+            </ai-translate>
+          </section>
 
-    <section class="demo legacy" aria-labelledby="legacy-h">
-      <h2 id="legacy-h">Earlier components</h2>
-  <h3>&lt;ai-summarize-component&gt; (form-associated input)</h3>
+          <section class="demo" aria-labelledby="proof-h">
+            <div class="demo-head">
+              <div>
+                <h2 id="proof-h"><code>&lt;ai-proofread&gt;</code></h2>
+                <p>Proofreads inputs with a word-level <code>&lt;del&gt;</code>/<code>&lt;ins&gt;</code> diff, explanations, Apply, and Undo.</p>
+              </div>
+              <button type="button" class="copy-snippet" data-snippet="proofread">Copy HTML</button>
+            </div>
+            <ai-proofread id="demo-proofread" for="proof-input">
+              <textarea id="proof-input" class="mini-editor" rows="3" aria-label="Text to proofread">teh new ai web components recieve pluggable providers and i dont need to seperate markup</textarea>
+            </ai-proofread>
+          </section>
 
-  <p>This page demonstrates the usage of the Summarizer Web Component .</p>
-  <form onsubmit="">
-    <p>The Summarizer API is bound to the textarea below. When that updates the summarizer will run.</p>
-    <code>&lt;ai-summarize-component watch="testText"&gt;&lt;/ai-summarize-component&gt;</code>
-    <ai-summarize-component watch="testText"></ai-summarize-component>
-    <textarea id="testText" name="text" placeholder="Enter text to summarize" rows="4" cols="50"></textarea>
-  </form>
+          <section class="demo" aria-labelledby="rewrite-h">
+            <div class="demo-head">
+              <div>
+                <h2 id="rewrite-h"><code>&lt;ai-rewrite&gt;</code></h2>
+                <p>Supports Rewriter &amp; Writer APIs with tone/length presets, diff review, Apply, and Undo.</p>
+              </div>
+              <button type="button" class="copy-snippet" data-snippet="rewrite">Copy HTML</button>
+            </div>
+            <div class="inline-controls">
+              <label for="rewrite-mode">Mode</label>
+              <select id="rewrite-mode">
+                <option value="rewrite" selected>rewrite</option>
+                <option value="write">write</option>
+              </select>
+            </div>
+            <ai-rewrite id="demo-rewrite" for="rewrite-input" tone="more-formal">
+              <textarea id="rewrite-input" class="mini-editor" rows="3" aria-label="Text to rewrite">hey! we can't wait to show off these web components, they work great offline!</textarea>
+            </ai-rewrite>
+          </section>
 
-  <h3>Configurable AI Summarize Component</h3>
-  <form onsubmit="" id="configForm">
-    <p>AI Summarize Component</p>
-    <p>The Summarizer API is bound to the textarea below. When that updates the summarizer will run. When you change any
-      of the options it should re-run again</p>
-    <select id="formatSelect" name="format">
-      <option value="plain-text">plain-text</option>
-      <option value="markdown">Markdown</option>
-    </select>
-    <select id="typeSelect" name="type">
-      <!--  ["key-points", "tldr", "teaser", "headline"]; -->
-      <option value="key-points">Key Points</option>
-      <option value="tldr">TL;DR</option>
-      <option value="teaser">Teaser</option>
-      <option value="headline">Headline</option>
-    </select>
-    <select id="lengthsSelect">
-      <!-- "short", "medium", "long"-->
-      <option value="short">Short</option>
-      <option value="medium">Medium</option>
-      <option value="long">Long</option>
-    </select>
+          <section class="demo" aria-labelledby="alt-h">
+            <div class="demo-head">
+              <div>
+                <h2 id="alt-h"><code>&lt;ai-alt-text&gt;</code></h2>
+                <p>Suggests accessible alt text with live character budget and applies only on confirmation.</p>
+              </div>
+              <button type="button" class="copy-snippet" data-snippet="alt-text">Copy HTML</button>
+            </div>
+            <ai-alt-text id="demo-alt-text">
+              <img src="/sample-landscape.svg" width="480" height="300"
+                data-mock-alt="Illustrated sunset landscape with mountains reflected in a calm lake">
+            </ai-alt-text>
+          </section>
 
-    <ai-summarize-component watch="testingText2" id="configurableSummarize"></ai-summarize-component>
-    <textarea id="testingText2" name="text" placeholder="Enter text to summarize" rows="4" cols="50"></textarea>
-  </form>
+          <section class="demo" aria-labelledby="form-h">
+            <div class="demo-head">
+              <div>
+                <h2 id="form-h"><code>&lt;ai-form-fill&gt;</code></h2>
+                <p>Natural language → schema-constrained extraction, inline-editable preview, Undo, and WebMCP.</p>
+              </div>
+              <button type="button" class="copy-snippet" data-snippet="form-fill">Copy HTML</button>
+            </div>
+            <button type="button" id="fill-sample-btn" class="pill-btn">Load sample description</button>
+            <ai-form-fill id="demo-form-fill" for="demo-form">
+              <span slot="label">Describe what to fill in</span>
+            </ai-form-fill>
+            <form id="demo-form" class="demo-form">
+              <label for="f-name">Full name</label><input id="f-name" name="name" autocomplete="name">
+              <label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email">
+              <label for="f-company">Company</label><input id="f-company" name="company" autocomplete="organization">
+              <label for="f-team">Team size</label><input id="f-team" name="teamSize" type="number" min="1">
+              <label for="f-plan">Plan</label>
+              <select id="f-plan" name="plan">
+                <option value="">Choose…</option>
+                <option value="starter">Starter</option>
+                <option value="pro">Pro</option>
+                <option value="enterprise">Enterprise</option>
+              </select>
+              <label class="inline"><input type="checkbox" name="newsletter"> Newsletter</label>
+              <label for="f-msg">Message</label><textarea id="f-msg" name="message" rows="2"></textarea>
+              <button type="submit">Submit form</button>
+              <output id="demo-form-output" for="demo-form"></output>
+            </form>
+          </section>
 
-  <h3>Multiline AI Summarize Component</h3>
-  <form onsubmit="">
-    <ai-summarize-component multiline="true" watch="multilineTestText"></ai-summarize-component>
-    <textarea id="multilineTestText" name="text" placeholder="Enter multiline text to summarize" rows="8"
-      cols="50"></textarea>
-  </form>
+          <section class="demo" aria-labelledby="chat-h">
+            <div class="demo-head">
+              <div>
+                <h2 id="chat-h"><code>&lt;ai-chat&gt;</code></h2>
+                <p>Streaming chat with session KV reuse, token quota, safe DOM Markdown, suggestions &amp; Regenerate.</p>
+              </div>
+              <button type="button" class="copy-snippet" data-snippet="chat">Copy HTML</button>
+            </div>
+            <ai-chat id="demo-chat" system="You are a concise assistant for web developers.">
+              <button type="button" slot="suggestions" class="pill-btn">Show hybrid fallback snippet</button>
+              <button type="button" slot="suggestions" class="pill-btn">How does &lt;ai-form-fill&gt; stay safe?</button>
+            </ai-chat>
+          </section>
 
-  <h3>AI Summarize Component with Context</h3>
-  <form onsubmit="">
-    <ai-summarize-component context="This is a test context" watch="contextTestText"></ai-summarize-component>
-    <textarea id="contextTestText" name="text" placeholder="Enter text to summarize with context" rows="4"
-      cols="50"></textarea>
-  </form>
+          <section class="demo" aria-labelledby="date-h">
+            <div class="demo-head">
+              <div>
+                <h2 id="date-h"><code>&lt;ai-date-input&gt;</code></h2>
+                <p>Form-associated date picker with CSS Anchor popover and offline + AI date parsing.</p>
+              </div>
+              <button type="button" class="copy-snippet" data-snippet="date-input">Copy HTML</button>
+            </div>
+            <div class="inline-controls">
+              <button type="button" class="pill-btn" data-date-phrase="next Friday">Parse “next Friday”</button>
+              <button type="button" class="pill-btn" data-date-phrase="Christmas 2027">Parse “Christmas 2027”</button>
+            </div>
+            <form id="date-form" class="demo-form">
+              <ai-date-input id="demo-date" name="dueDate"></ai-date-input>
+              <button type="submit">Inspect FormData</button>
+              <output id="date-output"></output>
+            </form>
+          </section>
 
-  <h3>AI Translate Component</h3>
-  <p>This page demonstrates the usage of the Translate Web Component.</p>
-  <ai-translate-component lang="en" target-language="ja">Hello, my name is Paul Kinlan. I am a developer advocate at
-    Google.</ai-translate-component>
+          <section class="demo" aria-labelledby="img-h">
+            <div class="demo-head">
+              <div>
+                <h2 id="img-h"><code>&lt;ai-image-input&gt;</code></h2>
+                <p>Form-associated file input with pluggable AI image dialog and automatic ObjectURL cleanup.</p>
+              </div>
+              <button type="button" class="copy-snippet" data-snippet="image-input">Copy HTML</button>
+            </div>
+            <form id="image-form" class="demo-form">
+              <ai-image-input id="demo-image" name="poster"></ai-image-input>
+              <button type="submit">Inspect FormData</button>
+              <output id="image-output"></output>
+            </form>
+          </section>
 
-  <h3>No lang on element</h3>
-  <p>This page demonstrates the usage of the Translate Web Component.</p>
-  <ai-translate-component target-language="ja">Hello, my name is Paul Kinlan. I am a developer advocate at
-    Google.</ai-translate-component>
+          <section class="demo" aria-labelledby="prov-h">
+            <div class="demo-head">
+              <div>
+                <h2 id="prov-h"><code>&lt;ai-provider&gt;</code> Scoped Override</h2>
+                <p>Demonstrates WCCG <code>context-request</code> overriding ancestor providers across Shadow DOM.</p>
+              </div>
+              <button type="button" class="copy-snippet" data-snippet="provider">Copy HTML</button>
+            </div>
+            <div class="scoped-box">
+              <p class="hint">This inner block wraps <code>&lt;ai-summarize&gt;</code> in a custom <code>&lt;ai-provider&gt;</code> with its own uppercase summary provider regardless of the outer playground toggle.</p>
+              <ai-provider id="scoped-provider">
+                <ai-summarize button-label="Run scoped summary">
+                  Scoped child provider test text cleanly overrides ancestor providers without global state pollution.
+                </ai-summarize>
+              </ai-provider>
+            </div>
+          </section>
+        </div>
+      </ai-provider>
+    </main>
 
-  <h3>No lang or target-lang on element</h3>
-  <p>This page demonstrates the usage of the Translate Web Component and Language Detection.</p>
-
-  <iframe src="translate.html"></iframe>
-
-  <h3>AI Image Input Component</h3>
-
-  <form id="imageInputForm">
-    <p>This page demonstrates the usage of the Image Input Web Component.</p>
-    <input type="hidden" name="test" value="test">
-    <ai-image-input name="image"></ai-image-input>
-    <br>
-    <input type="submit">
-  </form>
-  <div id="image-output"></div>
-  <script>
-    const form = document.getElementById('imageInputForm');
-    form.addEventListener('submit', handleImageSubmit);
-
-    function handleImageSubmit(event) {
-      event.preventDefault();
-      const formData = new FormData(event.target);
-      const image = formData.get('image');
-      const container = document.getElementById('image-output');
-      if (container) {
-        container.innerHTML = ''; // Clear previous image
-      }
-
-      if (image && container) {
-        const img = document.createElement('img');
-        img.style.maxWidth = '400px';
-        img.style.maxHeight = '400px';
-        if (typeof image === 'string') {
-          img.src = image;
-        } else if (image instanceof File) {
-          img.src = URL.createObjectURL(image);
-        }
-        container.appendChild(img);
-      }
-    }
-  </script>
-
-  <h3>AI Date Input Component</h3>
-  <ai-date-input></ai-date-input>
-    </section>
-  </main>
+    <footer class="site-footer">
+      <span>MIT License · Zero external runtime dependencies · Built for Web Platform &amp; Cloudflare Workers</span>
+      <ul>
+        <li><a href="/custom-elements.json">Custom Elements Manifest</a></li>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="https://github.com/PaulKinlan/ai-wc" target="_blank" rel="noopener">GitHub ↗</a></li>
+      </ul>
+    </footer>
+  </div>
 </body>
 
 </html>

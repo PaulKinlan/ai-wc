@@ -1,0 +1,3050 @@
+{
+  "schemaVersion": "2.1.0",
+  "readme": "README.md",
+  "package": {
+    "name": "ai-wc",
+    "version": "2.0.0"
+  },
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "packages/ai-provider/src/ai-provider.ts",
+      "exports": [
+        {
+          "kind": "js",
+          "name": "AiProviderElement",
+          "declaration": {
+            "name": "AiProviderElement",
+            "module": "packages/ai-provider/src/ai-provider.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ai-provider",
+          "declaration": {
+            "name": "AiProviderElement",
+            "module": "packages/ai-provider/src/ai-provider.ts"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "AiProviderElement",
+          "tagName": "ai-provider",
+          "customElement": true,
+          "summary": "Declaratively scopes an AIProvider (including hybrid Chrome Built-in AI -> HTTP/OpenAI fallback) to descendants via the WCCG Context Protocol.",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "mode",
+              "type": {
+                "text": "\"built-in\" | \"hybrid\" | \"http\" | \"openai\""
+              },
+              "description": "Provider resolution mode",
+              "default": "\"built-in\""
+            },
+            {
+              "name": "url",
+              "type": {
+                "text": "string"
+              },
+              "description": "HTTP router or OpenAI-compatible base URL"
+            },
+            {
+              "name": "image-url",
+              "type": {
+                "text": "string"
+              },
+              "description": "Optional vision endpoint override"
+            },
+            {
+              "name": "image-generation-url",
+              "type": {
+                "text": "string"
+              },
+              "description": "Optional image generation endpoint"
+            },
+            {
+              "name": "model",
+              "type": {
+                "text": "string"
+              },
+              "description": "Model ID when using OpenAI-compatible mode"
+            },
+            {
+              "name": "api-key",
+              "type": {
+                "text": "string"
+              },
+              "description": "Optional Bearer API key for OpenAI-compatible mode"
+            },
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "Human-readable provider label"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "provider",
+              "type": {
+                "text": "ProviderLike | null"
+              },
+              "description": "Custom provider object or function"
+            },
+            {
+              "kind": "field",
+              "name": "headers",
+              "type": {
+                "text": "Record<string, string> | (() => Promise<Record<string, string>>)"
+              },
+              "description": "Custom request headers"
+            },
+            {
+              "kind": "field",
+              "name": "resolvedProvider",
+              "type": {
+                "text": "AIProvider"
+              },
+              "description": "Active resolved provider served to descendants",
+              "readonly": true
+            }
+          ],
+          "events": [
+            {
+              "name": "ai-provider-change",
+              "description": "Fired when resolvedProvider changes",
+              "type": {
+                "text": "CustomEvent<{ provider: AIProvider }>"
+              }
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Descendant components consuming this provider"
+            }
+          ],
+          "cssParts": [],
+          "cssProperties": []
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "packages/ai-summarize/src/ai-summarize.ts",
+      "exports": [
+        {
+          "kind": "js",
+          "name": "AiSummarize",
+          "declaration": {
+            "name": "AiSummarize",
+            "module": "packages/ai-summarize/src/ai-summarize.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ai-summarize",
+          "declaration": {
+            "name": "AiSummarize",
+            "module": "packages/ai-summarize/src/ai-summarize.ts"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "AiSummarize",
+          "tagName": "ai-summarize",
+          "customElement": true,
+          "summary": "Summarizes slotted text or a referenced element (for/target) via the Summarizer API or any AIProvider.",
+          "superclass": {
+            "name": "AIElement",
+            "package": "@ai-wc/core"
+          },
+          "attributes": [
+            {
+              "name": "for",
+              "type": {
+                "text": "string"
+              },
+              "description": "ID of target element to summarize"
+            },
+            {
+              "name": "target",
+              "type": {
+                "text": "string"
+              },
+              "description": "CSS selector of target element to summarize"
+            },
+            {
+              "name": "type",
+              "type": {
+                "text": "\"key-points\" | \"tldr\" | \"teaser\" | \"headline\""
+              },
+              "description": "Summary style",
+              "default": "\"key-points\""
+            },
+            {
+              "name": "format",
+              "type": {
+                "text": "\"plain-text\" | \"markdown\""
+              },
+              "description": "Summary output format",
+              "default": "\"plain-text\""
+            },
+            {
+              "name": "length",
+              "type": {
+                "text": "\"short\" | \"medium\" | \"long\""
+              },
+              "description": "Summary length",
+              "default": "\"medium\""
+            },
+            {
+              "name": "context",
+              "type": {
+                "text": "string"
+              },
+              "description": "Shared context passed to the summarizer"
+            },
+            {
+              "name": "auto",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Automatically summarize on connect and target input when available"
+            },
+            {
+              "name": "button-label",
+              "type": {
+                "text": "string"
+              },
+              "description": "Custom button label",
+              "default": "\"Summarize\""
+            },
+            {
+              "name": "state",
+              "description": "Reflected component state (idle | loading | done | error | unavailable)",
+              "type": {
+                "text": "AIState"
+              }
+            },
+            {
+              "name": "availability",
+              "description": "Reflected capability availability (available | downloadable | downloading | unavailable)",
+              "type": {
+                "text": "Availability"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "summary",
+              "type": {
+                "text": "string"
+              },
+              "description": "Most recent summary text",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "sourceText",
+              "type": {
+                "text": "string"
+              },
+              "description": "Resolved input text",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "summarize",
+              "description": "Runs (or re-runs) summarization",
+              "return": {
+                "type": {
+                  "text": "Promise<string | null>"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "stop",
+              "description": "Stops in-flight summarization",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "field",
+              "name": "provider",
+              "type": {
+                "text": "AIProvider | null"
+              },
+              "description": "Per-element AIProvider override"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "AIState"
+              },
+              "readonly": true,
+              "description": "Current lifecycle state"
+            },
+            {
+              "kind": "field",
+              "name": "availability",
+              "type": {
+                "text": "Availability"
+              },
+              "readonly": true,
+              "description": "Current capability availability"
+            },
+            {
+              "kind": "field",
+              "name": "busy",
+              "type": {
+                "text": "boolean"
+              },
+              "readonly": true,
+              "description": "True while an AI operation is running"
+            },
+            {
+              "kind": "method",
+              "name": "abort",
+              "description": "Cancels any in-flight AI request"
+            },
+            {
+              "kind": "method",
+              "name": "refreshAvailability",
+              "return": {
+                "type": {
+                  "text": "Promise<Availability>"
+                }
+              },
+              "description": "Re-probes the active provider capability"
+            }
+          ],
+          "events": [
+            {
+              "name": "ai-complete",
+              "description": "Fired when summary completes",
+              "type": {
+                "text": "CustomEvent<{ text: string }>"
+              }
+            },
+            {
+              "name": "ai-start",
+              "description": "Fired when an AI operation begins",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-abort",
+              "description": "Fired when an in-flight AI operation is aborted",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-error",
+              "description": "Fired when an AI operation fails",
+              "type": {
+                "text": "CustomEvent<{ error: unknown }>"
+              }
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Default text content to summarize when for/target is unset"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "button",
+              "description": "Primary Summarize button"
+            },
+            {
+              "name": "stop-button",
+              "description": "Stop button"
+            },
+            {
+              "name": "copy-button",
+              "description": "Copy button"
+            },
+            {
+              "name": "output",
+              "description": "Summary output region"
+            },
+            {
+              "name": "status",
+              "description": "Live status text"
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ai-accent",
+              "description": "Primary accent color",
+              "default": "#0b57d0 / #a8c7fa"
+            },
+            {
+              "name": "--ai-on-accent",
+              "description": "Foreground text color on accent buttons",
+              "default": "#ffffff / #062e6f"
+            },
+            {
+              "name": "--ai-surface",
+              "description": "Component container surface background"
+            },
+            {
+              "name": "--ai-surface-2",
+              "description": "Secondary surface background for output/previews"
+            },
+            {
+              "name": "--ai-text",
+              "description": "Primary text color"
+            },
+            {
+              "name": "--ai-muted",
+              "description": "Secondary/status text color"
+            },
+            {
+              "name": "--ai-border",
+              "description": "Border and divider color"
+            },
+            {
+              "name": "--ai-danger",
+              "description": "Error and unavailable status color"
+            },
+            {
+              "name": "--ai-radius",
+              "description": "Outer host border radius",
+              "default": "12px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "packages/ai-alt-text/src/ai-alt-text.ts",
+      "exports": [
+        {
+          "kind": "js",
+          "name": "AiAltText",
+          "declaration": {
+            "name": "AiAltText",
+            "module": "packages/ai-alt-text/src/ai-alt-text.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ai-alt-text",
+          "declaration": {
+            "name": "AiAltText",
+            "module": "packages/ai-alt-text/src/ai-alt-text.ts"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "AiAltText",
+          "tagName": "ai-alt-text",
+          "customElement": true,
+          "summary": "Suggests accessible alt text for an image with an editable review box and applies img.alt only on confirmation.",
+          "superclass": {
+            "name": "AIElement",
+            "package": "@ai-wc/core"
+          },
+          "attributes": [
+            {
+              "name": "for",
+              "type": {
+                "text": "string"
+              },
+              "description": "ID of target <img>"
+            },
+            {
+              "name": "target",
+              "type": {
+                "text": "string"
+              },
+              "description": "CSS selector for target <img>"
+            },
+            {
+              "name": "prompt",
+              "type": {
+                "text": "string"
+              },
+              "description": "Custom caption instruction"
+            },
+            {
+              "name": "state",
+              "description": "Reflected component state (idle | loading | done | error | unavailable)",
+              "type": {
+                "text": "AIState"
+              }
+            },
+            {
+              "name": "availability",
+              "description": "Reflected capability availability (available | downloadable | downloading | unavailable)",
+              "type": {
+                "text": "Availability"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "describeImage",
+              "type": {
+                "text": "DescribeImageHandler | null"
+              },
+              "description": "Custom image description handler"
+            },
+            {
+              "kind": "field",
+              "name": "image",
+              "type": {
+                "text": "HTMLImageElement | null"
+              },
+              "description": "Target image element",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "suggestion",
+              "type": {
+                "text": "string"
+              },
+              "description": "Latest suggested alt text",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "suggest",
+              "description": "Generates an alt text suggestion",
+              "return": {
+                "type": {
+                  "text": "Promise<string | null>"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "apply",
+              "description": "Writes the reviewed alt text onto img.alt",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "dismiss",
+              "description": "Closes the review panel without modifying img.alt",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "stop",
+              "description": "Cancels image description",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "field",
+              "name": "provider",
+              "type": {
+                "text": "AIProvider | null"
+              },
+              "description": "Per-element AIProvider override"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "AIState"
+              },
+              "readonly": true,
+              "description": "Current lifecycle state"
+            },
+            {
+              "kind": "field",
+              "name": "availability",
+              "type": {
+                "text": "Availability"
+              },
+              "readonly": true,
+              "description": "Current capability availability"
+            },
+            {
+              "kind": "field",
+              "name": "busy",
+              "type": {
+                "text": "boolean"
+              },
+              "readonly": true,
+              "description": "True while an AI operation is running"
+            },
+            {
+              "kind": "method",
+              "name": "abort",
+              "description": "Cancels any in-flight AI request"
+            },
+            {
+              "kind": "method",
+              "name": "refreshAvailability",
+              "return": {
+                "type": {
+                  "text": "Promise<Availability>"
+                }
+              },
+              "description": "Re-probes the active provider capability"
+            }
+          ],
+          "events": [
+            {
+              "name": "ai-complete",
+              "description": "Fired when alt text suggestion is ready",
+              "type": {
+                "text": "CustomEvent<{ text: string }>"
+              }
+            },
+            {
+              "name": "ai-alt-applied",
+              "description": "Fired after img.alt is written",
+              "type": {
+                "text": "CustomEvent<{ alt: string; image: HTMLImageElement }>"
+              }
+            },
+            {
+              "name": "ai-start",
+              "description": "Fired when an AI operation begins",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-abort",
+              "description": "Fired when an in-flight AI operation is aborted",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-error",
+              "description": "Fired when an AI operation fails",
+              "type": {
+                "text": "CustomEvent<{ error: unknown }>"
+              }
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Slotted <img> element"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "button",
+              "description": "Suggest button"
+            },
+            {
+              "name": "stop-button",
+              "description": "Stop button"
+            },
+            {
+              "name": "review",
+              "description": "Review group"
+            },
+            {
+              "name": "textarea",
+              "description": "Alt text editor"
+            },
+            {
+              "name": "char-count",
+              "description": "Character counter"
+            },
+            {
+              "name": "apply-button",
+              "description": "Apply button"
+            },
+            {
+              "name": "copy-button",
+              "description": "Copy button"
+            },
+            {
+              "name": "dismiss-button",
+              "description": "Dismiss button"
+            },
+            {
+              "name": "status",
+              "description": "Status text"
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ai-accent",
+              "description": "Primary accent color",
+              "default": "#0b57d0 / #a8c7fa"
+            },
+            {
+              "name": "--ai-on-accent",
+              "description": "Foreground text color on accent buttons",
+              "default": "#ffffff / #062e6f"
+            },
+            {
+              "name": "--ai-surface",
+              "description": "Component container surface background"
+            },
+            {
+              "name": "--ai-surface-2",
+              "description": "Secondary surface background for output/previews"
+            },
+            {
+              "name": "--ai-text",
+              "description": "Primary text color"
+            },
+            {
+              "name": "--ai-muted",
+              "description": "Secondary/status text color"
+            },
+            {
+              "name": "--ai-border",
+              "description": "Border and divider color"
+            },
+            {
+              "name": "--ai-danger",
+              "description": "Error and unavailable status color"
+            },
+            {
+              "name": "--ai-radius",
+              "description": "Outer host border radius",
+              "default": "12px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "packages/ai-form-fill/src/ai-form-fill.ts",
+      "exports": [
+        {
+          "kind": "js",
+          "name": "AiFormFill",
+          "declaration": {
+            "name": "AiFormFill",
+            "module": "packages/ai-form-fill/src/ai-form-fill.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ai-form-fill",
+          "declaration": {
+            "name": "AiFormFill",
+            "module": "packages/ai-form-fill/src/ai-form-fill.ts"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "AiFormFill",
+          "tagName": "ai-form-fill",
+          "customElement": true,
+          "summary": "Extracts structured form field values from natural language (or images/dictation), renders an editable review table, supports Undo and WebMCP tool registration.",
+          "superclass": {
+            "name": "AIElement",
+            "package": "@ai-wc/core"
+          },
+          "attributes": [
+            {
+              "name": "for",
+              "type": {
+                "text": "string"
+              },
+              "description": "ID of target <form>"
+            },
+            {
+              "name": "target",
+              "type": {
+                "text": "string"
+              },
+              "description": "CSS selector for target <form>"
+            },
+            {
+              "name": "state",
+              "description": "Reflected component state (idle | loading | done | error | unavailable)",
+              "type": {
+                "text": "AIState"
+              }
+            },
+            {
+              "name": "availability",
+              "description": "Reflected capability availability (available | downloadable | downloading | unavailable)",
+              "type": {
+                "text": "Availability"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "form",
+              "type": {
+                "text": "HTMLFormElement | null"
+              },
+              "description": "Target form element",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "description": "Natural-language request text"
+            },
+            {
+              "kind": "field",
+              "name": "proposedValues",
+              "type": {
+                "text": "Record<string, FieldValue>"
+              },
+              "description": "Values currently awaiting confirmation",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "propose",
+              "description": "Extracts structured values for preview",
+              "return": {
+                "type": {
+                  "text": "Promise<Record<string, FieldValue> | null>"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "extractFromImage",
+              "description": "Transcribes an image and proposes form fields",
+              "return": {
+                "type": {
+                  "text": "Promise<Record<string, FieldValue> | null>"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "apply",
+              "description": "Fills checked fields into the target form",
+              "return": {
+                "type": {
+                  "text": "number"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "undo",
+              "description": "Restores pre-fill form values",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "discard",
+              "description": "Discards proposed values without touching the form",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "registerWebMcpTool",
+              "description": "Registers form schema via navigator.modelContext when available",
+              "return": {
+                "type": {
+                  "text": "(() => void) | null"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "stop",
+              "description": "Stops proposal generation",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "field",
+              "name": "provider",
+              "type": {
+                "text": "AIProvider | null"
+              },
+              "description": "Per-element AIProvider override"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "AIState"
+              },
+              "readonly": true,
+              "description": "Current lifecycle state"
+            },
+            {
+              "kind": "field",
+              "name": "availability",
+              "type": {
+                "text": "Availability"
+              },
+              "readonly": true,
+              "description": "Current capability availability"
+            },
+            {
+              "kind": "field",
+              "name": "busy",
+              "type": {
+                "text": "boolean"
+              },
+              "readonly": true,
+              "description": "True while an AI operation is running"
+            },
+            {
+              "kind": "method",
+              "name": "abort",
+              "description": "Cancels any in-flight AI request"
+            },
+            {
+              "kind": "method",
+              "name": "refreshAvailability",
+              "return": {
+                "type": {
+                  "text": "Promise<Availability>"
+                }
+              },
+              "description": "Re-probes the active provider capability"
+            }
+          ],
+          "events": [
+            {
+              "name": "ai-complete",
+              "description": "Fired when structured values are extracted",
+              "type": {
+                "text": "CustomEvent<{ values: Record<string, FieldValue> }>"
+              }
+            },
+            {
+              "name": "ai-form-filled",
+              "description": "Fired after fields are filled",
+              "type": {
+                "text": "CustomEvent<{ values: Record<string, FieldValue>; form: HTMLFormElement | null }>"
+              }
+            },
+            {
+              "name": "ai-form-undone",
+              "description": "Fired when form fill is undone",
+              "type": {
+                "text": "CustomEvent<{ form: HTMLFormElement | null }>"
+              }
+            },
+            {
+              "name": "ai-start",
+              "description": "Fired when an AI operation begins",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-abort",
+              "description": "Fired when an in-flight AI operation is aborted",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-error",
+              "description": "Fired when an AI operation fails",
+              "type": {
+                "text": "CustomEvent<{ error: unknown }>"
+              }
+            }
+          ],
+          "slots": [
+            {
+              "name": "label",
+              "description": "Custom label for the natural-language request textarea"
+            },
+            {
+              "name": "",
+              "description": "Optional slotted <form>"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "label",
+              "description": "Textarea label"
+            },
+            {
+              "name": "textarea",
+              "description": "Request textarea"
+            },
+            {
+              "name": "button",
+              "description": "Propose button"
+            },
+            {
+              "name": "dictate-button",
+              "description": "Speech dictation button"
+            },
+            {
+              "name": "image-button",
+              "description": "Image extraction button"
+            },
+            {
+              "name": "stop-button",
+              "description": "Stop button"
+            },
+            {
+              "name": "undo-button",
+              "description": "Undo button"
+            },
+            {
+              "name": "preview",
+              "description": "Preview section"
+            },
+            {
+              "name": "apply-button",
+              "description": "Fill form button"
+            },
+            {
+              "name": "discard-button",
+              "description": "Discard button"
+            },
+            {
+              "name": "status",
+              "description": "Status text"
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ai-accent",
+              "description": "Primary accent color",
+              "default": "#0b57d0 / #a8c7fa"
+            },
+            {
+              "name": "--ai-on-accent",
+              "description": "Foreground text color on accent buttons",
+              "default": "#ffffff / #062e6f"
+            },
+            {
+              "name": "--ai-surface",
+              "description": "Component container surface background"
+            },
+            {
+              "name": "--ai-surface-2",
+              "description": "Secondary surface background for output/previews"
+            },
+            {
+              "name": "--ai-text",
+              "description": "Primary text color"
+            },
+            {
+              "name": "--ai-muted",
+              "description": "Secondary/status text color"
+            },
+            {
+              "name": "--ai-border",
+              "description": "Border and divider color"
+            },
+            {
+              "name": "--ai-danger",
+              "description": "Error and unavailable status color"
+            },
+            {
+              "name": "--ai-radius",
+              "description": "Outer host border radius",
+              "default": "12px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "packages/ai-chat/src/ai-chat.ts",
+      "exports": [
+        {
+          "kind": "js",
+          "name": "AiChat",
+          "declaration": {
+            "name": "AiChat",
+            "module": "packages/ai-chat/src/ai-chat.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ai-chat",
+          "declaration": {
+            "name": "AiChat",
+            "module": "packages/ai-chat/src/ai-chat.ts"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "AiChat",
+          "tagName": "ai-chat",
+          "customElement": true,
+          "summary": "Accessible streaming multi-turn chat component with persistent session reuse, safe DOM Markdown rendering, copy/regenerate controls, starter suggestions, and optional storage persistence.",
+          "superclass": {
+            "name": "AIElement",
+            "package": "@ai-wc/core"
+          },
+          "attributes": [
+            {
+              "name": "system",
+              "type": {
+                "text": "string"
+              },
+              "description": "System prompt"
+            },
+            {
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              },
+              "description": "Composer textarea placeholder",
+              "default": "\"Ask anything…\""
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "description": "Accessible name for conversation log",
+              "default": "\"Conversation\""
+            },
+            {
+              "name": "plain-text",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Disable Markdown formatting and render plain text"
+            },
+            {
+              "name": "persist",
+              "type": {
+                "text": "\"session\" | \"local\""
+              },
+              "description": "Persist conversation in sessionStorage or localStorage"
+            },
+            {
+              "name": "storage-key",
+              "type": {
+                "text": "string"
+              },
+              "description": "Storage key when persist is enabled"
+            },
+            {
+              "name": "state",
+              "description": "Reflected component state (idle | loading | done | error | unavailable)",
+              "type": {
+                "text": "AIState"
+              }
+            },
+            {
+              "name": "availability",
+              "description": "Reflected capability availability (available | downloadable | downloading | unavailable)",
+              "type": {
+                "text": "Availability"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "messages",
+              "type": {
+                "text": "ChatMessage[]"
+              },
+              "description": "Copy of conversation history",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "send",
+              "description": "Sends a user message and streams the reply",
+              "return": {
+                "type": {
+                  "text": "Promise<string | null>"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "regenerate",
+              "description": "Regenerates the latest assistant reply",
+              "return": {
+                "type": {
+                  "text": "Promise<string | null>"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "stop",
+              "description": "Aborts streaming while preserving partial reply",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "clear",
+              "description": "Clears conversation and resets session",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "field",
+              "name": "provider",
+              "type": {
+                "text": "AIProvider | null"
+              },
+              "description": "Per-element AIProvider override"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "AIState"
+              },
+              "readonly": true,
+              "description": "Current lifecycle state"
+            },
+            {
+              "kind": "field",
+              "name": "availability",
+              "type": {
+                "text": "Availability"
+              },
+              "readonly": true,
+              "description": "Current capability availability"
+            },
+            {
+              "kind": "field",
+              "name": "busy",
+              "type": {
+                "text": "boolean"
+              },
+              "readonly": true,
+              "description": "True while an AI operation is running"
+            },
+            {
+              "kind": "method",
+              "name": "abort",
+              "description": "Cancels any in-flight AI request"
+            },
+            {
+              "kind": "method",
+              "name": "refreshAvailability",
+              "return": {
+                "type": {
+                  "text": "Promise<Availability>"
+                }
+              },
+              "description": "Re-probes the active provider capability"
+            }
+          ],
+          "events": [
+            {
+              "name": "ai-complete",
+              "description": "Fired after a reply finishes",
+              "type": {
+                "text": "CustomEvent<{ text: string; messages: ChatMessage[] }>"
+              }
+            },
+            {
+              "name": "ai-start",
+              "description": "Fired when an AI operation begins",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-abort",
+              "description": "Fired when an in-flight AI operation is aborted",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-error",
+              "description": "Fired when an AI operation fails",
+              "type": {
+                "text": "CustomEvent<{ error: unknown }>"
+              }
+            }
+          ],
+          "slots": [
+            {
+              "name": "suggestions",
+              "description": "Starter prompt buttons"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "log",
+              "description": "Scrollable message log"
+            },
+            {
+              "name": "suggestions",
+              "description": "Suggestions container"
+            },
+            {
+              "name": "message",
+              "description": "Message bubble"
+            },
+            {
+              "name": "message-user",
+              "description": "User bubble"
+            },
+            {
+              "name": "message-assistant",
+              "description": "Assistant bubble"
+            },
+            {
+              "name": "message-body",
+              "description": "Message body"
+            },
+            {
+              "name": "copy-button",
+              "description": "Per-message copy button"
+            },
+            {
+              "name": "composer",
+              "description": "Composer form"
+            },
+            {
+              "name": "input",
+              "description": "Composer textarea"
+            },
+            {
+              "name": "send-button",
+              "description": "Send button"
+            },
+            {
+              "name": "stop-button",
+              "description": "Stop button"
+            },
+            {
+              "name": "retry-button",
+              "description": "Regenerate button"
+            },
+            {
+              "name": "clear-button",
+              "description": "Clear button"
+            },
+            {
+              "name": "quota",
+              "description": "Token usage indicator"
+            },
+            {
+              "name": "status",
+              "description": "Status text"
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ai-accent",
+              "description": "Primary accent color",
+              "default": "#0b57d0 / #a8c7fa"
+            },
+            {
+              "name": "--ai-on-accent",
+              "description": "Foreground text color on accent buttons",
+              "default": "#ffffff / #062e6f"
+            },
+            {
+              "name": "--ai-surface",
+              "description": "Component container surface background"
+            },
+            {
+              "name": "--ai-surface-2",
+              "description": "Secondary surface background for output/previews"
+            },
+            {
+              "name": "--ai-text",
+              "description": "Primary text color"
+            },
+            {
+              "name": "--ai-muted",
+              "description": "Secondary/status text color"
+            },
+            {
+              "name": "--ai-border",
+              "description": "Border and divider color"
+            },
+            {
+              "name": "--ai-danger",
+              "description": "Error and unavailable status color"
+            },
+            {
+              "name": "--ai-radius",
+              "description": "Outer host border radius",
+              "default": "12px"
+            },
+            {
+              "name": "--ai-chat-height",
+              "description": "Max height of message log",
+              "default": "22rem"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "packages/ai-translate/src/ai-translate.ts",
+      "exports": [
+        {
+          "kind": "js",
+          "name": "AiTranslate",
+          "declaration": {
+            "name": "AiTranslate",
+            "module": "packages/ai-translate/src/ai-translate.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ai-translate",
+          "declaration": {
+            "name": "AiTranslate",
+            "module": "packages/ai-translate/src/ai-translate.ts"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "AiTranslate",
+          "tagName": "ai-translate",
+          "customElement": true,
+          "summary": "Translates slotted text or a target element using Chrome's Translator and LanguageDetector APIs or any AIProvider.",
+          "superclass": {
+            "name": "AIElement",
+            "package": "@ai-wc/core"
+          },
+          "attributes": [
+            {
+              "name": "for",
+              "type": {
+                "text": "string"
+              },
+              "description": "Target element ID"
+            },
+            {
+              "name": "target",
+              "type": {
+                "text": "string"
+              },
+              "description": "Target CSS selector"
+            },
+            {
+              "name": "source-language",
+              "type": {
+                "text": "string"
+              },
+              "description": "Source BCP-47 language tag (or auto-detected)"
+            },
+            {
+              "name": "target-language",
+              "type": {
+                "text": "string"
+              },
+              "description": "Target BCP-47 language tag (defaults to navigator.language)"
+            },
+            {
+              "name": "auto",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Automatically translate on connect when ready"
+            },
+            {
+              "name": "button-label",
+              "type": {
+                "text": "string"
+              },
+              "description": "Custom Translate button label",
+              "default": "\"Translate\""
+            },
+            {
+              "name": "state",
+              "description": "Reflected component state (idle | loading | done | error | unavailable)",
+              "type": {
+                "text": "AIState"
+              }
+            },
+            {
+              "name": "availability",
+              "description": "Reflected capability availability (available | downloadable | downloading | unavailable)",
+              "type": {
+                "text": "Availability"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "translation",
+              "type": {
+                "text": "string"
+              },
+              "description": "Most recent translated text",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "sourceLanguage",
+              "type": {
+                "text": "string | undefined"
+              },
+              "description": "Resolved source language",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "targetLanguage",
+              "type": {
+                "text": "string"
+              },
+              "description": "Resolved target language",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "sourceText",
+              "type": {
+                "text": "string"
+              },
+              "description": "Resolved source text",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "translateText",
+              "description": "Runs translation",
+              "return": {
+                "type": {
+                  "text": "Promise<string | null>"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "stop",
+              "description": "Cancels translation",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "field",
+              "name": "provider",
+              "type": {
+                "text": "AIProvider | null"
+              },
+              "description": "Per-element AIProvider override"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "AIState"
+              },
+              "readonly": true,
+              "description": "Current lifecycle state"
+            },
+            {
+              "kind": "field",
+              "name": "availability",
+              "type": {
+                "text": "Availability"
+              },
+              "readonly": true,
+              "description": "Current capability availability"
+            },
+            {
+              "kind": "field",
+              "name": "busy",
+              "type": {
+                "text": "boolean"
+              },
+              "readonly": true,
+              "description": "True while an AI operation is running"
+            },
+            {
+              "kind": "method",
+              "name": "abort",
+              "description": "Cancels any in-flight AI request"
+            },
+            {
+              "kind": "method",
+              "name": "refreshAvailability",
+              "return": {
+                "type": {
+                  "text": "Promise<Availability>"
+                }
+              },
+              "description": "Re-probes the active provider capability"
+            }
+          ],
+          "events": [
+            {
+              "name": "ai-complete",
+              "description": "Fired when translation completes",
+              "type": {
+                "text": "CustomEvent<{ text: string; sourceLanguage?: string; targetLanguage: string }>"
+              }
+            },
+            {
+              "name": "ai-start",
+              "description": "Fired when an AI operation begins",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-abort",
+              "description": "Fired when an in-flight AI operation is aborted",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-error",
+              "description": "Fired when an AI operation fails",
+              "type": {
+                "text": "CustomEvent<{ error: unknown }>"
+              }
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Default text to translate"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "button",
+              "description": "Translate button"
+            },
+            {
+              "name": "stop-button",
+              "description": "Stop button"
+            },
+            {
+              "name": "toggle-button",
+              "description": "Show/Hide button"
+            },
+            {
+              "name": "copy-button",
+              "description": "Copy button"
+            },
+            {
+              "name": "badge",
+              "description": "Language pair badge"
+            },
+            {
+              "name": "output",
+              "description": "Translation output"
+            },
+            {
+              "name": "status",
+              "description": "Status text"
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ai-accent",
+              "description": "Primary accent color",
+              "default": "#0b57d0 / #a8c7fa"
+            },
+            {
+              "name": "--ai-on-accent",
+              "description": "Foreground text color on accent buttons",
+              "default": "#ffffff / #062e6f"
+            },
+            {
+              "name": "--ai-surface",
+              "description": "Component container surface background"
+            },
+            {
+              "name": "--ai-surface-2",
+              "description": "Secondary surface background for output/previews"
+            },
+            {
+              "name": "--ai-text",
+              "description": "Primary text color"
+            },
+            {
+              "name": "--ai-muted",
+              "description": "Secondary/status text color"
+            },
+            {
+              "name": "--ai-border",
+              "description": "Border and divider color"
+            },
+            {
+              "name": "--ai-danger",
+              "description": "Error and unavailable status color"
+            },
+            {
+              "name": "--ai-radius",
+              "description": "Outer host border radius",
+              "default": "12px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "packages/ai-proofread/src/ai-proofread.ts",
+      "exports": [
+        {
+          "kind": "js",
+          "name": "AiProofread",
+          "declaration": {
+            "name": "AiProofread",
+            "module": "packages/ai-proofread/src/ai-proofread.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ai-proofread",
+          "declaration": {
+            "name": "AiProofread",
+            "module": "packages/ai-proofread/src/ai-proofread.ts"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "AiProofread",
+          "tagName": "ai-proofread",
+          "customElement": true,
+          "summary": "Proofreads inputs/textareas with Chrome's Proofreader API or a provider, rendering a word-level diff preview with Apply/Undo.",
+          "superclass": {
+            "name": "AIElement",
+            "package": "@ai-wc/core"
+          },
+          "attributes": [
+            {
+              "name": "for",
+              "type": {
+                "text": "string"
+              },
+              "description": "Target input/textarea ID"
+            },
+            {
+              "name": "target",
+              "type": {
+                "text": "string"
+              },
+              "description": "Target CSS selector"
+            },
+            {
+              "name": "context",
+              "type": {
+                "text": "string"
+              },
+              "description": "Additional proofreading context"
+            },
+            {
+              "name": "button-label",
+              "type": {
+                "text": "string"
+              },
+              "description": "Custom button label",
+              "default": "\"Proofread\""
+            },
+            {
+              "name": "state",
+              "description": "Reflected component state (idle | loading | done | error | unavailable)",
+              "type": {
+                "text": "AIState"
+              }
+            },
+            {
+              "name": "availability",
+              "description": "Reflected capability availability (available | downloadable | downloading | unavailable)",
+              "type": {
+                "text": "Availability"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "target",
+              "type": {
+                "text": "Element | null"
+              },
+              "description": "Resolved target input element",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "correctedText",
+              "type": {
+                "text": "string"
+              },
+              "description": "Latest proofread text",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "corrections",
+              "type": {
+                "text": "ProofreadCorrection[]"
+              },
+              "description": "Structured correction items",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "proofread",
+              "description": "Checks target text and opens diff preview",
+              "return": {
+                "type": {
+                  "text": "Promise<ProofreadResult | null>"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "apply",
+              "description": "Writes corrected text to target control",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "undo",
+              "description": "Reverts last applied proofread edit",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "dismiss",
+              "description": "Dismisses review panel",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "stop",
+              "description": "Cancels proofreading",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "field",
+              "name": "provider",
+              "type": {
+                "text": "AIProvider | null"
+              },
+              "description": "Per-element AIProvider override"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "AIState"
+              },
+              "readonly": true,
+              "description": "Current lifecycle state"
+            },
+            {
+              "kind": "field",
+              "name": "availability",
+              "type": {
+                "text": "Availability"
+              },
+              "readonly": true,
+              "description": "Current capability availability"
+            },
+            {
+              "kind": "field",
+              "name": "busy",
+              "type": {
+                "text": "boolean"
+              },
+              "readonly": true,
+              "description": "True while an AI operation is running"
+            },
+            {
+              "kind": "method",
+              "name": "abort",
+              "description": "Cancels any in-flight AI request"
+            },
+            {
+              "kind": "method",
+              "name": "refreshAvailability",
+              "return": {
+                "type": {
+                  "text": "Promise<Availability>"
+                }
+              },
+              "description": "Re-probes the active provider capability"
+            }
+          ],
+          "events": [
+            {
+              "name": "ai-complete",
+              "description": "Fired when proofreading completes",
+              "type": {
+                "text": "CustomEvent<ProofreadResult>"
+              }
+            },
+            {
+              "name": "ai-proofread-applied",
+              "description": "Fired when corrections are applied",
+              "type": {
+                "text": "CustomEvent<{ original: string; corrected: string; target: Element }>"
+              }
+            },
+            {
+              "name": "ai-proofread-undone",
+              "description": "Fired when edits are reverted",
+              "type": {
+                "text": "CustomEvent<{ target: Element }>"
+              }
+            },
+            {
+              "name": "ai-start",
+              "description": "Fired when an AI operation begins",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-abort",
+              "description": "Fired when an in-flight AI operation is aborted",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-error",
+              "description": "Fired when an AI operation fails",
+              "type": {
+                "text": "CustomEvent<{ error: unknown }>"
+              }
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Optional slotted <textarea> or <input>"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "button",
+              "description": "Proofread button"
+            },
+            {
+              "name": "stop-button",
+              "description": "Stop button"
+            },
+            {
+              "name": "undo-button",
+              "description": "Undo button"
+            },
+            {
+              "name": "review",
+              "description": "Review panel"
+            },
+            {
+              "name": "diff",
+              "description": "Word diff view"
+            },
+            {
+              "name": "explanations",
+              "description": "Corrections list"
+            },
+            {
+              "name": "apply-button",
+              "description": "Apply button"
+            },
+            {
+              "name": "copy-button",
+              "description": "Copy button"
+            },
+            {
+              "name": "dismiss-button",
+              "description": "Dismiss button"
+            },
+            {
+              "name": "status",
+              "description": "Status text"
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ai-accent",
+              "description": "Primary accent color",
+              "default": "#0b57d0 / #a8c7fa"
+            },
+            {
+              "name": "--ai-on-accent",
+              "description": "Foreground text color on accent buttons",
+              "default": "#ffffff / #062e6f"
+            },
+            {
+              "name": "--ai-surface",
+              "description": "Component container surface background"
+            },
+            {
+              "name": "--ai-surface-2",
+              "description": "Secondary surface background for output/previews"
+            },
+            {
+              "name": "--ai-text",
+              "description": "Primary text color"
+            },
+            {
+              "name": "--ai-muted",
+              "description": "Secondary/status text color"
+            },
+            {
+              "name": "--ai-border",
+              "description": "Border and divider color"
+            },
+            {
+              "name": "--ai-danger",
+              "description": "Error and unavailable status color"
+            },
+            {
+              "name": "--ai-radius",
+              "description": "Outer host border radius",
+              "default": "12px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "packages/ai-rewrite/src/ai-rewrite.ts",
+      "exports": [
+        {
+          "kind": "js",
+          "name": "AiRewrite",
+          "declaration": {
+            "name": "AiRewrite",
+            "module": "packages/ai-rewrite/src/ai-rewrite.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ai-rewrite",
+          "declaration": {
+            "name": "AiRewrite",
+            "module": "packages/ai-rewrite/src/ai-rewrite.ts"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "AiRewrite",
+          "tagName": "ai-rewrite",
+          "customElement": true,
+          "summary": "Rewrites or drafts text with tone and length controls via Chrome's Rewriter/Writer APIs or any AIProvider, with diff preview & Undo.",
+          "superclass": {
+            "name": "AIElement",
+            "package": "@ai-wc/core"
+          },
+          "attributes": [
+            {
+              "name": "for",
+              "type": {
+                "text": "string"
+              },
+              "description": "Target input/textarea ID"
+            },
+            {
+              "name": "target",
+              "type": {
+                "text": "string"
+              },
+              "description": "Target CSS selector"
+            },
+            {
+              "name": "mode",
+              "type": {
+                "text": "\"rewrite\" | \"write\""
+              },
+              "description": "Operation mode",
+              "default": "\"rewrite\""
+            },
+            {
+              "name": "tone",
+              "type": {
+                "text": "\"as-is\" | \"more-formal\" | \"more-casual\""
+              },
+              "description": "Target tone",
+              "default": "\"as-is\""
+            },
+            {
+              "name": "length",
+              "type": {
+                "text": "\"as-is\" | \"shorter\" | \"longer\""
+              },
+              "description": "Target length",
+              "default": "\"as-is\""
+            },
+            {
+              "name": "format",
+              "type": {
+                "text": "\"plain-text\" | \"markdown\""
+              },
+              "description": "Output format",
+              "default": "\"plain-text\""
+            },
+            {
+              "name": "context",
+              "type": {
+                "text": "string"
+              },
+              "description": "Shared instruction or context"
+            },
+            {
+              "name": "button-label",
+              "type": {
+                "text": "string"
+              },
+              "description": "Custom button label"
+            },
+            {
+              "name": "state",
+              "description": "Reflected component state (idle | loading | done | error | unavailable)",
+              "type": {
+                "text": "AIState"
+              }
+            },
+            {
+              "name": "availability",
+              "description": "Reflected capability availability (available | downloadable | downloading | unavailable)",
+              "type": {
+                "text": "Availability"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "mode",
+              "type": {
+                "text": "\"rewrite\" | \"write\""
+              },
+              "description": "Current mode",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "target",
+              "type": {
+                "text": "Element | null"
+              },
+              "description": "Resolved target control",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "result",
+              "type": {
+                "text": "string"
+              },
+              "description": "Latest drafted/rewritten text",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "run",
+              "description": "Runs rewrite or write operation",
+              "return": {
+                "type": {
+                  "text": "Promise<string | null>"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "apply",
+              "description": "Writes output into target control",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "undo",
+              "description": "Reverts last applied edit",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "dismiss",
+              "description": "Closes preview without changing target",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "stop",
+              "description": "Cancels generation",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "field",
+              "name": "provider",
+              "type": {
+                "text": "AIProvider | null"
+              },
+              "description": "Per-element AIProvider override"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "AIState"
+              },
+              "readonly": true,
+              "description": "Current lifecycle state"
+            },
+            {
+              "kind": "field",
+              "name": "availability",
+              "type": {
+                "text": "Availability"
+              },
+              "readonly": true,
+              "description": "Current capability availability"
+            },
+            {
+              "kind": "field",
+              "name": "busy",
+              "type": {
+                "text": "boolean"
+              },
+              "readonly": true,
+              "description": "True while an AI operation is running"
+            },
+            {
+              "kind": "method",
+              "name": "abort",
+              "description": "Cancels any in-flight AI request"
+            },
+            {
+              "kind": "method",
+              "name": "refreshAvailability",
+              "return": {
+                "type": {
+                  "text": "Promise<Availability>"
+                }
+              },
+              "description": "Re-probes the active provider capability"
+            }
+          ],
+          "events": [
+            {
+              "name": "ai-complete",
+              "description": "Fired when output completes",
+              "type": {
+                "text": "CustomEvent<{ text: string; mode: string }>"
+              }
+            },
+            {
+              "name": "ai-rewrite-applied",
+              "description": "Fired when output is applied to target",
+              "type": {
+                "text": "CustomEvent<{ text: string; original: string; target: Element }>"
+              }
+            },
+            {
+              "name": "ai-rewrite-undone",
+              "description": "Fired when edit is undone",
+              "type": {
+                "text": "CustomEvent<{ target: Element }>"
+              }
+            },
+            {
+              "name": "ai-start",
+              "description": "Fired when an AI operation begins",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-abort",
+              "description": "Fired when an in-flight AI operation is aborted",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-error",
+              "description": "Fired when an AI operation fails",
+              "type": {
+                "text": "CustomEvent<{ error: unknown }>"
+              }
+            }
+          ],
+          "slots": [
+            {
+              "name": "",
+              "description": "Optional slotted <textarea> or <input>"
+            }
+          ],
+          "cssParts": [
+            {
+              "name": "controls",
+              "description": "Tone/length bar"
+            },
+            {
+              "name": "tone-select",
+              "description": "Tone select"
+            },
+            {
+              "name": "length-select",
+              "description": "Length select"
+            },
+            {
+              "name": "instruction",
+              "description": "Optional instruction input"
+            },
+            {
+              "name": "button",
+              "description": "Action button"
+            },
+            {
+              "name": "stop-button",
+              "description": "Stop button"
+            },
+            {
+              "name": "undo-button",
+              "description": "Undo button"
+            },
+            {
+              "name": "review",
+              "description": "Preview panel"
+            },
+            {
+              "name": "output",
+              "description": "Preview diff/markdown output"
+            },
+            {
+              "name": "apply-button",
+              "description": "Apply button"
+            },
+            {
+              "name": "copy-button",
+              "description": "Copy button"
+            },
+            {
+              "name": "dismiss-button",
+              "description": "Dismiss button"
+            },
+            {
+              "name": "status",
+              "description": "Status text"
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ai-accent",
+              "description": "Primary accent color",
+              "default": "#0b57d0 / #a8c7fa"
+            },
+            {
+              "name": "--ai-on-accent",
+              "description": "Foreground text color on accent buttons",
+              "default": "#ffffff / #062e6f"
+            },
+            {
+              "name": "--ai-surface",
+              "description": "Component container surface background"
+            },
+            {
+              "name": "--ai-surface-2",
+              "description": "Secondary surface background for output/previews"
+            },
+            {
+              "name": "--ai-text",
+              "description": "Primary text color"
+            },
+            {
+              "name": "--ai-muted",
+              "description": "Secondary/status text color"
+            },
+            {
+              "name": "--ai-border",
+              "description": "Border and divider color"
+            },
+            {
+              "name": "--ai-danger",
+              "description": "Error and unavailable status color"
+            },
+            {
+              "name": "--ai-radius",
+              "description": "Outer host border radius",
+              "default": "12px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "packages/ai-date-input/src/ai-date-input.ts",
+      "exports": [
+        {
+          "kind": "js",
+          "name": "AiDateInput",
+          "declaration": {
+            "name": "AiDateInput",
+            "module": "packages/ai-date-input/src/ai-date-input.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ai-date-input",
+          "declaration": {
+            "name": "AiDateInput",
+            "module": "packages/ai-date-input/src/ai-date-input.ts"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "AiDateInput",
+          "tagName": "ai-date-input",
+          "customElement": true,
+          "summary": "Form-associated native date input with a CSS Anchor-positioned natural-language popover (built-in offline parser + AI fallback).",
+          "superclass": {
+            "name": "AIElement",
+            "package": "@ai-wc/core"
+          },
+          "attributes": [
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "Form field name"
+            },
+            {
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "description": "YYYY-MM-DD date value"
+            },
+            {
+              "name": "min",
+              "type": {
+                "text": "string"
+              },
+              "description": "Minimum selectable YYYY-MM-DD date"
+            },
+            {
+              "name": "max",
+              "type": {
+                "text": "string"
+              },
+              "description": "Maximum selectable YYYY-MM-DD date"
+            },
+            {
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Disables the date control"
+            },
+            {
+              "name": "readonly",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Prevents edits"
+            },
+            {
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              },
+              "description": "Natural-language input placeholder"
+            },
+            {
+              "name": "state",
+              "description": "Reflected component state (idle | loading | done | error | unavailable)",
+              "type": {
+                "text": "AIState"
+              }
+            },
+            {
+              "name": "availability",
+              "description": "Reflected capability availability (available | downloadable | downloading | unavailable)",
+              "type": {
+                "text": "Availability"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "description": "Selected YYYY-MM-DD value"
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "Form control name",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Whether control is disabled"
+            },
+            {
+              "kind": "method",
+              "name": "parseDate",
+              "description": "Parses a natural-language phrase and sets the date",
+              "return": {
+                "type": {
+                  "text": "Promise<string | null>"
+                }
+              }
+            },
+            {
+              "kind": "field",
+              "name": "provider",
+              "type": {
+                "text": "AIProvider | null"
+              },
+              "description": "Per-element AIProvider override"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "AIState"
+              },
+              "readonly": true,
+              "description": "Current lifecycle state"
+            },
+            {
+              "kind": "field",
+              "name": "availability",
+              "type": {
+                "text": "Availability"
+              },
+              "readonly": true,
+              "description": "Current capability availability"
+            },
+            {
+              "kind": "field",
+              "name": "busy",
+              "type": {
+                "text": "boolean"
+              },
+              "readonly": true,
+              "description": "True while an AI operation is running"
+            },
+            {
+              "kind": "method",
+              "name": "abort",
+              "description": "Cancels any in-flight AI request"
+            },
+            {
+              "kind": "method",
+              "name": "refreshAvailability",
+              "return": {
+                "type": {
+                  "text": "Promise<Availability>"
+                }
+              },
+              "description": "Re-probes the active provider capability"
+            }
+          ],
+          "events": [
+            {
+              "name": "ai-complete",
+              "description": "Fired after resolving a natural-language date",
+              "type": {
+                "text": "CustomEvent<{ date: string; source: 'offline' | 'ai' }>"
+              }
+            },
+            {
+              "name": "ai-start",
+              "description": "Fired when an AI operation begins",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-abort",
+              "description": "Fired when an in-flight AI operation is aborted",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-error",
+              "description": "Fired when an AI operation fails",
+              "type": {
+                "text": "CustomEvent<{ error: unknown }>"
+              }
+            }
+          ],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "input",
+              "description": "Native <input type=date>"
+            },
+            {
+              "name": "nlp-button",
+              "description": "Popover trigger button"
+            },
+            {
+              "name": "popover",
+              "description": "Anchored natural-language popover"
+            },
+            {
+              "name": "nlp-input",
+              "description": "Natural-language text input"
+            },
+            {
+              "name": "apply-button",
+              "description": "Set date button"
+            },
+            {
+              "name": "stop-button",
+              "description": "Stop button"
+            },
+            {
+              "name": "dismiss-button",
+              "description": "Cancel button"
+            },
+            {
+              "name": "status",
+              "description": "Status text"
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ai-accent",
+              "description": "Primary accent color",
+              "default": "#0b57d0 / #a8c7fa"
+            },
+            {
+              "name": "--ai-on-accent",
+              "description": "Foreground text color on accent buttons",
+              "default": "#ffffff / #062e6f"
+            },
+            {
+              "name": "--ai-surface",
+              "description": "Component container surface background"
+            },
+            {
+              "name": "--ai-surface-2",
+              "description": "Secondary surface background for output/previews"
+            },
+            {
+              "name": "--ai-text",
+              "description": "Primary text color"
+            },
+            {
+              "name": "--ai-muted",
+              "description": "Secondary/status text color"
+            },
+            {
+              "name": "--ai-border",
+              "description": "Border and divider color"
+            },
+            {
+              "name": "--ai-danger",
+              "description": "Error and unavailable status color"
+            },
+            {
+              "name": "--ai-radius",
+              "description": "Outer host border radius",
+              "default": "12px"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "packages/ai-image-input/src/ai-image-input.ts",
+      "exports": [
+        {
+          "kind": "js",
+          "name": "AiImageInput",
+          "declaration": {
+            "name": "AiImageInput",
+            "module": "packages/ai-image-input/src/ai-image-input.ts"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ai-image-input",
+          "declaration": {
+            "name": "AiImageInput",
+            "module": "packages/ai-image-input/src/ai-image-input.ts"
+          }
+        }
+      ],
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "AiImageInput",
+          "tagName": "ai-image-input",
+          "customElement": true,
+          "summary": "Form-associated image file input with optional pluggable AI image generation dialog and preview.",
+          "superclass": {
+            "name": "AIElement",
+            "package": "@ai-wc/core"
+          },
+          "attributes": [
+            {
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "Form field name"
+            },
+            {
+              "name": "accept",
+              "type": {
+                "text": "string"
+              },
+              "description": "Accepted MIME types",
+              "default": "\"image/*\""
+            },
+            {
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Disables the input"
+            },
+            {
+              "name": "state",
+              "description": "Reflected component state (idle | loading | done | error | unavailable)",
+              "type": {
+                "text": "AIState"
+              }
+            },
+            {
+              "name": "availability",
+              "description": "Reflected capability availability (available | downloadable | downloading | unavailable)",
+              "type": {
+                "text": "Availability"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "generateImage",
+              "type": {
+                "text": "GenerateImageHandler | null"
+              },
+              "description": "Custom image generator handler"
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "File | null"
+              },
+              "description": "Selected or generated File",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string"
+              },
+              "description": "Form control name",
+              "readonly": true
+            },
+            {
+              "kind": "method",
+              "name": "generate",
+              "description": "Generates an image from a prompt and updates form value",
+              "return": {
+                "type": {
+                  "text": "Promise<File | null>"
+                }
+              }
+            },
+            {
+              "kind": "field",
+              "name": "provider",
+              "type": {
+                "text": "AIProvider | null"
+              },
+              "description": "Per-element AIProvider override"
+            },
+            {
+              "kind": "field",
+              "name": "state",
+              "type": {
+                "text": "AIState"
+              },
+              "readonly": true,
+              "description": "Current lifecycle state"
+            },
+            {
+              "kind": "field",
+              "name": "availability",
+              "type": {
+                "text": "Availability"
+              },
+              "readonly": true,
+              "description": "Current capability availability"
+            },
+            {
+              "kind": "field",
+              "name": "busy",
+              "type": {
+                "text": "boolean"
+              },
+              "readonly": true,
+              "description": "True while an AI operation is running"
+            },
+            {
+              "kind": "method",
+              "name": "abort",
+              "description": "Cancels any in-flight AI request"
+            },
+            {
+              "kind": "method",
+              "name": "refreshAvailability",
+              "return": {
+                "type": {
+                  "text": "Promise<Availability>"
+                }
+              },
+              "description": "Re-probes the active provider capability"
+            }
+          ],
+          "events": [
+            {
+              "name": "ai-complete",
+              "description": "Fired when an AI image is generated",
+              "type": {
+                "text": "CustomEvent<{ file: File; blob: Blob }>"
+              }
+            },
+            {
+              "name": "ai-start",
+              "description": "Fired when an AI operation begins",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-abort",
+              "description": "Fired when an in-flight AI operation is aborted",
+              "type": {
+                "text": "CustomEvent<{ task: string }>"
+              }
+            },
+            {
+              "name": "ai-error",
+              "description": "Fired when an AI operation fails",
+              "type": {
+                "text": "CustomEvent<{ error: unknown }>"
+              }
+            }
+          ],
+          "slots": [],
+          "cssParts": [
+            {
+              "name": "file-input",
+              "description": "Native file input"
+            },
+            {
+              "name": "generate-button",
+              "description": "Open AI generation dialog"
+            },
+            {
+              "name": "preview",
+              "description": "Image preview container"
+            },
+            {
+              "name": "clear-button",
+              "description": "Clear selected image button"
+            },
+            {
+              "name": "dialog",
+              "description": "Prompt modal dialog"
+            },
+            {
+              "name": "textarea",
+              "description": "Image prompt textarea"
+            },
+            {
+              "name": "button",
+              "description": "Generate button"
+            },
+            {
+              "name": "stop-button",
+              "description": "Stop button"
+            },
+            {
+              "name": "dismiss-button",
+              "description": "Cancel button"
+            },
+            {
+              "name": "status",
+              "description": "Status text"
+            }
+          ],
+          "cssProperties": [
+            {
+              "name": "--ai-accent",
+              "description": "Primary accent color",
+              "default": "#0b57d0 / #a8c7fa"
+            },
+            {
+              "name": "--ai-on-accent",
+              "description": "Foreground text color on accent buttons",
+              "default": "#ffffff / #062e6f"
+            },
+            {
+              "name": "--ai-surface",
+              "description": "Component container surface background"
+            },
+            {
+              "name": "--ai-surface-2",
+              "description": "Secondary surface background for output/previews"
+            },
+            {
+              "name": "--ai-text",
+              "description": "Primary text color"
+            },
+            {
+              "name": "--ai-muted",
+              "description": "Secondary/status text color"
+            },
+            {
+              "name": "--ai-border",
+              "description": "Border and divider color"
+            },
+            {
+              "name": "--ai-danger",
+              "description": "Error and unavailable status color"
+            },
+            {
+              "name": "--ai-radius",
+              "description": "Outer host border radius",
+              "default": "12px"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

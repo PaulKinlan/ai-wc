@@ -1,20 +1,24 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AI Web Component Example</title>
-  <script type="module" src="./main.ts"></script>
+  <meta name="color-scheme" content="light dark">
+  <title>&lt;ai-translate&gt; Example — AI Web Components</title>
+  <link rel="stylesheet" href="./demo.css">
+  <script type="module" src="./demo-subpage.ts"></script>
 </head>
 
 <body>
-  <h1>AI Translate Component Example</h1>
-  <p>This page demonstrates the usage of the Translate Web Component. It uses the Language Detection API to detect the
-    source language and if different from the the users preferred language it will augment a paragraph with a translate
-    button</p>
-  <ai-translate-component>私はティーポットです と とても幸せです。</ai-translate-component>
-
+  <div class="wrap">
+    <p><a href="./">&larr; Back to full playground</a></p>
+    <section class="demo">
+      <h1><code>&lt;ai-translate&gt;</code> Standalone Demo</h1>
+      <p>Auto-detects Japanese input via <code>LanguageDetector</code> and translates into your browser language.</p>
+      <ai-translate>私はティーポットです と とても幸せです。</ai-translate>
+    </section>
+  </div>
 </body>
 
 </html>
