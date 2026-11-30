@@ -1,0 +1,61 @@
+{
+  "name": "@ai-wc/provider",
+  "version": "0.1.0",
+  "description": "<ai-provider> declarative Context Protocol provider wrapper with Chrome Built-in AI hybrid fallback.",
+  "type": "module",
+  "main": "dist/ai-provider.es.js",
+  "module": "dist/ai-provider.es.js",
+  "types": "dist/ai-provider.d.ts",
+  "exports": {
+    ".": {
+      "@ai-wc/source": "./src/ai-provider.ts",
+      "types": "./dist/ai-provider.d.ts",
+      "import": "./dist/ai-provider.es.js",
+      "require": "./dist/ai-provider.umd.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "wireit",
+    "lint": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "command": "vite build && tsc -p tsconfig.build.json",
+      "dependencies": [
+        {
+          "script": "../ai-core/:build",
+          "cascade": false
+        }
+      ],
+      "files": [
+        "src/**/*",
+        "../ai-core/src/**/*",
+        "vite.config.ts",
+        "tsconfig.json",
+        "tsconfig.build.json"
+      ],
+      "output": [
+        "dist/**"
+      ]
+    },
+    "lint": {
+      "command": "eslint .",
+      "files": [
+        "src/**/*",
+        "vite.config.ts"
+      ],
+      "output": []
+    }
+  },
+  "dependencies": {
+    "@ai-wc/core": "0.1.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.7",
+    "wireit": "^0.14.12"
+  }
+}

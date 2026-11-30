@@ -1,18 +1,19 @@
 {
   "name": "ai-wc",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
+  "license": "MIT",
   "scripts": {
     "build": "wireit",
     "build:packages": "wireit",
+    "build:metadata": "wireit",
     "build:examples": "wireit",
     "lint": "wireit",
     "lint:root": "wireit",
-    "typecheck": "tsc --noEmit -p packages/ai-date-input/tsconfig.json && tsc --noEmit -p packages/ai-example-component/tsconfig.json && tsc --noEmit -p packages/ai-image-input/tsconfig.json && tsc --noEmit -p packages/ai-summarize-component/tsconfig.json && tsc --noEmit -p packages/ai-translate-paragraph/tsconfig.json && tsc --noEmit -p packages/ai-core/tsconfig.json && tsc --noEmit -p packages/ai-summarize/tsconfig.json && tsc --noEmit -p packages/ai-alt-text/tsconfig.json && tsc --noEmit -p packages/ai-form-fill/tsconfig.json && tsc --noEmit -p packages/ai-chat/tsconfig.json && tsc --noEmit -p tests/tsconfig.json",
+    "typecheck": "tsc --noEmit -p packages/ai-core/tsconfig.json && tsc --noEmit -p packages/ai-provider/tsconfig.json && tsc --noEmit -p packages/ai-summarize/tsconfig.json && tsc --noEmit -p packages/ai-alt-text/tsconfig.json && tsc --noEmit -p packages/ai-form-fill/tsconfig.json && tsc --noEmit -p packages/ai-chat/tsconfig.json && tsc --noEmit -p packages/ai-translate/tsconfig.json && tsc --noEmit -p packages/ai-proofread/tsconfig.json && tsc --noEmit -p packages/ai-rewrite/tsconfig.json && tsc --noEmit -p packages/ai-date-input/tsconfig.json && tsc --noEmit -p packages/ai-image-input/tsconfig.json && tsc --noEmit -p packages/ai-wc/tsconfig.json && tsc --noEmit -p tests/tsconfig.json",
     "test": "vitest run && node --test tests/*.test.mjs",
     "test:unit": "vitest run",
-    "docs:dev": "vitepress dev docs --port 3000",
     "examples:dev": "wireit",
     "deploy:dry-run": "npm run build && wrangler deploy --dry-run",
     "deploy": "npm run build && wrangler deploy"
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@eslint/js": "^9.39.0",
     "@types/dom-chromium-ai": "^0.0.9",
+    "@types/node": "^24.0.14",
     "eslint": "^9.39.0",
     "globals": "^16.4.0",
     "happy-dom": "^18.0.1",
@@ -35,70 +37,68 @@
     "examples:dev": {
       "command": "vite examples --port 3001",
       "dependencies": [
-        "build:packages"
+        "build:packages",
+        "build:metadata"
       ],
       "service": true
     },
     "build": {
       "dependencies": [
         "build:packages",
+        "build:metadata",
         "build:examples"
       ]
     },
     "lint": {
       "dependencies": [
-        "./packages/ai-summarize-component/:lint",
-        "./packages/ai-example-component/:lint",
-        "./packages/ai-translate-paragraph/:lint",
-        "./packages/ai-image-input/:lint",
         "./packages/ai-core/:lint",
+        "./packages/ai-provider/:lint",
         "./packages/ai-summarize/:lint",
         "./packages/ai-alt-text/:lint",
         "./packages/ai-form-fill/:lint",
         "./packages/ai-chat/:lint",
+        "./packages/ai-translate/:lint",
+        "./packages/ai-proofread/:lint",
+        "./packages/ai-rewrite/:lint",
+        "./packages/ai-date-input/:lint",
+        "./packages/ai-image-input/:lint",
+        "./packages/ai-wc/:lint",
         "lint:root"
       ]
     },
     "build:packages": {
       "dependencies": [
-        {
-          "script": "./packages/ai-summarize-component/:build",
-          "cascade": false
-        },
-        {
-          "script": "./packages/ai-example-component/:build",
-          "cascade": false
-        },
-        {
-          "script": "./packages/ai-translate-paragraph/:build",
-          "cascade": false
-        },
-        {
-          "script": "./packages/ai-image-input/:build",
-          "cascade": false
-        },
-        {
-          "script": "./packages/ai-summarize/:build",
-          "cascade": false
-        },
-        {
-          "script": "./packages/ai-alt-text/:build",
-          "cascade": false
-        },
-        {
-          "script": "./packages/ai-form-fill/:build",
-          "cascade": false
-        },
-        {
-          "script": "./packages/ai-chat/:build",
-          "cascade": false
-        }
+        { "script": "./packages/ai-core/:build", "cascade": false },
+        { "script": "./packages/ai-provider/:build", "cascade": false },
+        { "script": "./packages/ai-summarize/:build", "cascade": false },
+        { "script": "./packages/ai-alt-text/:build", "cascade": false },
+        { "script": "./packages/ai-form-fill/:build", "cascade": false },
+        { "script": "./packages/ai-chat/:build", "cascade": false },
+        { "script": "./packages/ai-translate/:build", "cascade": false },
+        { "script": "./packages/ai-proofread/:build", "cascade": false },
+        { "script": "./packages/ai-rewrite/:build", "cascade": false },
+        { "script": "./packages/ai-date-input/:build", "cascade": false },
+        { "script": "./packages/ai-image-input/:build", "cascade": false },
+        { "script": "./packages/ai-wc/:build", "cascade": false }
+      ]
+    },
+    "build:metadata": {
+      "command": "node scripts/generate-metadata.mjs",
+      "files": [
+        "scripts/generate-metadata.mjs",
+        "package.json"
+      ],
+      "output": [
+        "custom-elements.json",
+        "examples/public/custom-elements.json",
+        "examples/public/llms.txt"
       ]
     },
     "build:examples": {
       "command": "vite build examples",
       "dependencies": [
-        "build:packages"
+        "build:packages",
+        "build:metadata"
       ],
       "files": [
         "examples/**/*",
@@ -110,11 +110,12 @@
       ]
     },
     "lint:root": {
-      "command": "eslint tests examples vitest.config.ts",
+      "command": "eslint tests examples scripts vitest.config.ts",
       "files": [
         "tests/**/*",
         "examples/**/*",
         "!examples/dist/**",
+        "scripts/**/*",
         "vitest.config.ts",
         "eslint.config.mjs"
       ],
@@ -123,8 +124,5 @@
   },
   "workspaces": [
     "packages/*"
-  ],
-  "dependencies": {
-    "chrono-node": "^2.8.3"
-  }
+  ]
 }

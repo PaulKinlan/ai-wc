@@ -11,6 +11,7 @@ import {
   gatedProvider,
   hangingProvider,
   shadow,
+  shadowCss,
   waitFor,
 } from "./helpers";
 
@@ -42,17 +43,17 @@ describe("<ai-chat>", () => {
     expect($(el, "label[for=input]").textContent).toBe("Message");
     expect($<HTMLButtonElement>(el, "#stop").disabled).toBe(true);
     expect($(el, '[role="status"]').getAttribute("aria-live")).toBe("polite");
-    expect(shadow(el).querySelector("style")!.textContent).toContain(
-      "light-dark("
-    );
+    expect(shadowCss(el)).toContain("light-dark(");
   });
 
   it("never uses innerHTML for model text", () => {
-    const src = readFileSync(
-      resolve(process.cwd(), "packages/ai-chat/src/ai-chat.ts"),
-      "utf8"
-    );
-    expect(src).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML/);
+    for (const file of [
+      "packages/ai-chat/src/ai-chat.ts",
+      "packages/ai-core/src/render.ts",
+    ]) {
+      const src = readFileSync(resolve(process.cwd(), file), "utf8");
+      expect(src).not.toMatch(/innerHTML|outerHTML|insertAdjacentHTML/);
+    }
   });
 
   it("shows unavailable state without Chrome AI and recovers when a provider is set", async () => {
@@ -202,5 +203,47 @@ describe("<ai-chat>", () => {
     const el = make();
     await waitFor(() => el.availability === "available");
     expect(await el.send("hi")).toBe("on-device");
+  });
+
+  it("reuses AIChatSession across turns, tracks token quota, renders safe Markdown, regenerates & persists", async () => {
+    const createSession = vi.fn(async () => ({
+      inputUsage: 42,
+      inputQuota: 1024,
+      async *prompt(input: string) {
+        yield `Answer to **${input}** with \`code\`, [link](https://example.com), [bad](javascript:alert(1))\n\n- bullet one\n\n\`\`\`js\nconst x = 1;\n\`\`\``;
+      },
+      destroy: vi.fn(),
+    }));
+    const el = make();
+    el.setAttribute("persist", "session");
+    el.setAttribute("storage-key", "test-chat-1");
+    el.provider = {
+      generate: vi.fn(),
+      createChatSession: createSession,
+    };
+    await flush();
+
+    await el.send("first");
+    await el.send("second");
+    expect(createSession).toHaveBeenCalledTimes(1);
+    expect($(el, "#quota").hidden).toBe(false);
+    expect($(el, "#quota").textContent).toBe("42 / 1024 tokens");
+
+    const assistant = bubbles(el).at(-1)!;
+    expect(assistant.querySelector("strong")?.textContent).toBe("second");
+    expect(assistant.querySelector("code")?.textContent).toBe("code");
+    expect(assistant.querySelector("pre code")?.textContent).toBe("const x = 1;");
+    expect(assistant.querySelector("ul li")?.textContent).toBe("bullet one");
+    const safeLink = assistant.querySelector("a");
+    expect(safeLink?.getAttribute("href")).toBe("https://example.com");
+    expect(assistant.querySelectorAll("a")).toHaveLength(1);
+    expect(sessionStorage.getItem("test-chat-1")).toContain("second");
+
+    await el.regenerate();
+    expect(createSession).toHaveBeenCalledTimes(2);
+    expect(el.messages).toHaveLength(4);
+
+    el.clear();
+    expect(sessionStorage.getItem("test-chat-1")).toBeNull();
   });
 });

@@ -4,13 +4,18 @@ import {
   PROVIDER_CHANGE_EVENT,
   chromeBuiltInProvider,
   collectText,
+  createFallbackProvider,
   createHttpProvider,
+  createOpenAIProvider,
+  getChromeAICapabilities,
   getDefaultProvider,
   onDefaultProviderChange,
+  renderSafeMarkdown,
+  renderWordDiff,
   setDefaultProvider,
   toProvider,
 } from "@ai-wc/core";
-import { clearChromeGlobals } from "./helpers";
+import { XSS, clearChromeGlobals } from "./helpers";
 
 const g = globalThis as Record<string, unknown>;
 
@@ -283,5 +288,174 @@ describe("createHttpProvider (AI Router transport)", () => {
         )) as typeof fetch,
     });
     expect(await collectText(sse.generate("p", {}))).toBe("hey");
+  });
+
+  it("supports describeImage and generateImage over HTTP", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ text: "A sunny mountain" }), {
+          headers: { "content-type": "application/json" },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(new Blob(["pngdata"], { type: "image/png" }), {
+          headers: { "content-type": "image/png" },
+        })
+      );
+    const provider = createHttpProvider({
+      url: "/ai",
+      imageGenerationUrl: "/ai/image",
+      fetch: fetchMock as typeof fetch,
+    });
+    const caption = await provider.describeImage!(
+      new Blob(["x"], { type: "image/png" }),
+      {}
+    );
+    expect(caption).toBe("A sunny mountain");
+    const generated = await provider.generateImage!("A peak", {});
+    expect(generated).toBeInstanceOf(Blob);
+    expect(generated.type).toBe("image/png");
+  });
+});
+
+describe("createFallbackProvider, createOpenAIProvider & Chrome 7-API support", () => {
+  it("delegates to first non-unavailable provider and falls through on AIUnavailableError", async () => {
+    const fallback = createFallbackProvider(
+      {
+        name: "local",
+        availability: async (cap) => (cap === "image" ? "unavailable" : "available"),
+        generate() {
+          throw new AIUnavailableError();
+        },
+      },
+      {
+        name: "cloud",
+        generate: async (p) => `cloud:${p}`,
+        describeImage: async () => "cloud-alt",
+      }
+    );
+    expect(await fallback.availability!("image")).toBe("available");
+    expect(await collectText(fallback.generate("hi", {}))).toBe("cloud:hi");
+    expect(
+      await fallback.describeImage!(new Blob(["x"], { type: "image/png" }), {})
+    ).toBe("cloud-alt");
+  });
+
+  it("streams OpenAI-compatible SSE responses and JSON schemas", async () => {
+    const enc = new TextEncoder();
+    const fetchMock = vi.fn(async () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          start(c) {
+            c.enqueue(enc.encode('data: {"choices":[{"delta":{"content":"hel"}}]}\n'));
+            c.enqueue(enc.encode('data: {"choices":[{"delta":{"content":"lo"}}]}\n'));
+            c.enqueue(enc.encode("data: [DONE]\n"));
+            c.close();
+          },
+        }),
+        { headers: { "content-type": "text/event-stream" } }
+      )
+    );
+    const openai = createOpenAIProvider({
+      baseUrl: "https://api.example.test/v1",
+      apiKey: "sk-test",
+      model: "gpt-4o-mini",
+      fetch: fetchMock as typeof fetch,
+    });
+    expect(await collectText(openai.generate("say hi", { system: "sys" }))).toBe(
+      "hello"
+    );
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.example.test/v1/chat/completions");
+    expect((init.headers as Record<string, string>).authorization).toBe("Bearer sk-test");
+  });
+
+  it("supports Chrome Translator, LanguageDetector, Writer, Rewriter, Proofreader & persistent sessions", async () => {
+    g.Translator = {
+      availability: async () => "available",
+      create: async () => ({ translate: async (t: string) => `ES:${t}`, destroy: vi.fn() }),
+    };
+    g.LanguageDetector = {
+      availability: async () => "available",
+      create: async () => ({
+        detect: async () => [{ detectedLanguage: "ja", confidence: 0.99 }],
+        destroy: vi.fn(),
+      }),
+    };
+    g.Writer = {
+      availability: async () => "available",
+      create: async () => ({ write: async (p: string) => `W:${p}`, destroy: vi.fn() }),
+    };
+    g.Rewriter = {
+      availability: async () => "available",
+      create: async () => ({ rewrite: async (t: string) => `R:${t}`, destroy: vi.fn() }),
+    };
+    g.Proofreader = {
+      availability: async () => "available",
+      create: async () => ({
+        proofread: async () => ({ correctedInput: "Fixed.", corrections: [] }),
+        destroy: vi.fn(),
+      }),
+    };
+    g.LanguageModel = {
+      availability: async () => "available",
+      create: async () => ({
+        inputUsage: 10,
+        inputQuota: 2048,
+        prompt: async (q: string) => `ans:${q}`,
+        destroy: vi.fn(),
+      }),
+    };
+
+    const caps = await getChromeAICapabilities();
+    expect(caps.translator).toBe("available");
+    expect(caps.languageDetector).toBe("available");
+    expect(caps.writer).toBe("available");
+    expect(caps.rewriter).toBe("available");
+    expect(caps.proofreader).toBe("available");
+
+    expect(
+      await collectText(
+        chromeBuiltInProvider.translate!("hi", {
+          sourceLanguage: "en",
+          targetLanguage: "es",
+        })
+      )
+    ).toBe("ES:hi");
+    expect(
+      (await chromeBuiltInProvider.detectLanguage!("こんにちは"))[0].detectedLanguage
+    ).toBe("ja");
+    expect(await collectText(chromeBuiltInProvider.write!("note", {}))).toBe("W:note");
+    expect(await collectText(chromeBuiltInProvider.rewrite!("draft", {}))).toBe("R:draft");
+    expect(
+      (await chromeBuiltInProvider.proofread!("teh", {})).correctedInput
+    ).toBe("Fixed.");
+
+    const session = await chromeBuiltInProvider.createChatSession!({});
+    expect(session.inputQuota).toBe(2048);
+    expect(await collectText(session.prompt("q"))).toBe("ans:q");
+    session.destroy?.();
+  });
+
+  it("renders safe Markdown and word diffs with zero HTML injection", () => {
+    const md = document.createElement("div");
+    renderSafeMarkdown(md, `Safe **bold** [link](https://example.test) [bad](javascript:alert(1)) ${XSS}`);
+    expect(md.querySelector("strong")?.textContent).toBe("bold");
+    expect(md.querySelector("a")?.getAttribute("href")).toBe("https://example.test");
+    expect(md.querySelectorAll("a")).toHaveLength(1);
+    expect(md.querySelector("img, script, b")).toBeNull();
+    expect(g.__pwned).toBeUndefined();
+
+    const diff = document.createElement("div");
+    renderWordDiff(diff, "teh old fox", "the new fox");
+    expect(Array.from(diff.querySelectorAll("del"), (el) => el.textContent)).toEqual([
+      "teh",
+      "old",
+    ]);
+    expect(Array.from(diff.querySelectorAll("ins"), (el) => el.textContent)).toEqual([
+      "the",
+      "new",
+    ]);
   });
 });

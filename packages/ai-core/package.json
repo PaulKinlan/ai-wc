@@ -3,24 +3,49 @@
   "version": "0.1.0",
   "description": "Shared provider interface, Chrome Built-in AI adapter and base element for @ai-wc components.",
   "type": "module",
-  "main": "src/index.ts",
-  "module": "src/index.ts",
-  "types": "src/index.ts",
+  "main": "dist/ai-core.es.js",
+  "module": "dist/ai-core.es.js",
+  "types": "dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "@ai-wc/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/ai-core.es.js",
+      "require": "./dist/ai-core.umd.js"
+    }
   },
+  "files": [
+    "dist",
+    "src"
+  ],
   "scripts": {
+    "build": "wireit",
     "lint": "wireit"
   },
   "wireit": {
+    "build": {
+      "command": "vite build && tsc -p tsconfig.build.json",
+      "files": [
+        "src/**/*",
+        "vite.config.ts",
+        "tsconfig.json",
+        "tsconfig.build.json"
+      ],
+      "output": [
+        "dist/**"
+      ]
+    },
     "lint": {
       "command": "eslint .",
       "files": [
-        "src/**/*"
-      ]
+        "src/**/*",
+        "vite.config.ts"
+      ],
+      "output": []
     }
   },
   "devDependencies": {
+    "vite": "^7.3.7",
     "wireit": "^0.14.12"
   }
 }

@@ -1,12 +1,61 @@
 {
-  "name": "ai-date-input",
-  "version": "1.0.0",
-  "description": "",
-  "main": "src/ai-date-input.ts",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+  "name": "@ai-wc/date-input",
+  "version": "0.1.0",
+  "description": "<ai-date-input> form-associated date picker with offline & AI natural-language parsing.",
+  "type": "module",
+  "main": "dist/ai-date-input.es.js",
+  "module": "dist/ai-date-input.es.js",
+  "types": "dist/ai-date-input.d.ts",
+  "exports": {
+    ".": {
+      "@ai-wc/source": "./src/ai-date-input.ts",
+      "types": "./dist/ai-date-input.d.ts",
+      "import": "./dist/ai-date-input.es.js",
+      "require": "./dist/ai-date-input.umd.js"
+    }
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC"
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "wireit",
+    "lint": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "command": "vite build && tsc -p tsconfig.build.json",
+      "dependencies": [
+        {
+          "script": "../ai-core/:build",
+          "cascade": false
+        }
+      ],
+      "files": [
+        "src/**/*",
+        "../ai-core/src/**/*",
+        "vite.config.ts",
+        "tsconfig.json",
+        "tsconfig.build.json"
+      ],
+      "output": [
+        "dist/**"
+      ]
+    },
+    "lint": {
+      "command": "eslint .",
+      "files": [
+        "src/**/*",
+        "vite.config.ts"
+      ],
+      "output": []
+    }
+  },
+  "dependencies": {
+    "@ai-wc/core": "0.1.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.7",
+    "wireit": "^0.14.12"
+  }
 }

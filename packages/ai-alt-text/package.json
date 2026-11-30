@@ -5,10 +5,11 @@
   "type": "module",
   "main": "dist/ai-alt-text.es.js",
   "module": "dist/ai-alt-text.es.js",
-  "types": "src/ai-alt-text.ts",
+  "types": "dist/ai-alt-text.d.ts",
   "exports": {
     ".": {
-      "types": "./src/ai-alt-text.ts",
+      "@ai-wc/source": "./src/ai-alt-text.ts",
+      "types": "./dist/ai-alt-text.d.ts",
       "import": "./dist/ai-alt-text.es.js",
       "require": "./dist/ai-alt-text.umd.js"
     }
@@ -23,11 +24,19 @@
   },
   "wireit": {
     "build": {
-      "command": "vite build",
+      "command": "vite build && tsc -p tsconfig.build.json",
+      "dependencies": [
+        {
+          "script": "../ai-core/:build",
+          "cascade": false
+        }
+      ],
       "files": [
         "src/**/*",
         "../ai-core/src/**/*",
-        "vite.config.ts"
+        "vite.config.ts",
+        "tsconfig.json",
+        "tsconfig.build.json"
       ],
       "output": [
         "dist/**"

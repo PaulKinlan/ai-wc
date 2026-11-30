@@ -1,34 +1,60 @@
 {
-  "name": "@ai-wc/ai-image-input",
+  "name": "@ai-wc/image-input",
   "version": "0.1.0",
+  "description": "<ai-image-input> form-associated image file & AI image generator Web Component.",
+  "type": "module",
   "main": "dist/ai-image-input.es.js",
   "module": "dist/ai-image-input.es.js",
-  "types": "dist/src/ai-image-input.d.ts",
-  "type": "module",
+  "types": "dist/ai-image-input.d.ts",
+  "exports": {
+    ".": {
+      "@ai-wc/source": "./src/ai-image-input.ts",
+      "types": "./dist/ai-image-input.d.ts",
+      "import": "./dist/ai-image-input.es.js",
+      "require": "./dist/ai-image-input.umd.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
   "scripts": {
     "build": "wireit",
     "lint": "wireit"
   },
   "wireit": {
     "build": {
-      "command": "vite build",
+      "command": "vite build && tsc -p tsconfig.build.json",
+      "dependencies": [
+        {
+          "script": "../ai-core/:build",
+          "cascade": false
+        }
+      ],
       "files": [
         "src/**/*",
-        "vite.config.ts"
+        "../ai-core/src/**/*",
+        "vite.config.ts",
+        "tsconfig.json",
+        "tsconfig.build.json"
+      ],
+      "output": [
+        "dist/**"
       ]
     },
     "lint": {
       "command": "eslint .",
       "files": [
-        "src/**/*"
-      ]
+        "src/**/*",
+        "vite.config.ts"
+      ],
+      "output": []
     }
   },
   "dependencies": {
-    "@google/genai": "^1.9.0"
+    "@ai-wc/core": "0.1.0"
   },
   "devDependencies": {
-    "@types/node": "^24.0.14",
     "vite": "^7.3.7",
     "wireit": "^0.14.12"
   }

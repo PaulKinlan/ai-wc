@@ -1,0 +1,138 @@
+{
+  "name": "ai-wc",
+  "version": "0.1.0",
+  "description": "Umbrella package and single-file CDN bundle for all @ai-wc Web Components.",
+  "type": "module",
+  "main": "dist/index.es.js",
+  "module": "dist/index.es.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "@ai-wc/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.es.js"
+    },
+    "./bundle": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/ai-wc.bundle.js"
+    },
+    "./core": {
+      "@ai-wc/source": "./src/core.ts",
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.es.js"
+    },
+    "./provider": {
+      "@ai-wc/source": "./src/provider.ts",
+      "types": "./dist/provider.d.ts",
+      "import": "./dist/provider.es.js"
+    },
+    "./summarize": {
+      "@ai-wc/source": "./src/summarize.ts",
+      "types": "./dist/summarize.d.ts",
+      "import": "./dist/summarize.es.js"
+    },
+    "./alt-text": {
+      "@ai-wc/source": "./src/alt-text.ts",
+      "types": "./dist/alt-text.d.ts",
+      "import": "./dist/alt-text.es.js"
+    },
+    "./form-fill": {
+      "@ai-wc/source": "./src/form-fill.ts",
+      "types": "./dist/form-fill.d.ts",
+      "import": "./dist/form-fill.es.js"
+    },
+    "./chat": {
+      "@ai-wc/source": "./src/chat.ts",
+      "types": "./dist/chat.d.ts",
+      "import": "./dist/chat.es.js"
+    },
+    "./translate": {
+      "@ai-wc/source": "./src/translate.ts",
+      "types": "./dist/translate.d.ts",
+      "import": "./dist/translate.es.js"
+    },
+    "./proofread": {
+      "@ai-wc/source": "./src/proofread.ts",
+      "types": "./dist/proofread.d.ts",
+      "import": "./dist/proofread.es.js"
+    },
+    "./rewrite": {
+      "@ai-wc/source": "./src/rewrite.ts",
+      "types": "./dist/rewrite.d.ts",
+      "import": "./dist/rewrite.es.js"
+    },
+    "./date-input": {
+      "@ai-wc/source": "./src/date-input.ts",
+      "types": "./dist/date-input.d.ts",
+      "import": "./dist/date-input.es.js"
+    },
+    "./image-input": {
+      "@ai-wc/source": "./src/image-input.ts",
+      "types": "./dist/image-input.d.ts",
+      "import": "./dist/image-input.es.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "wireit",
+    "lint": "wireit"
+  },
+  "wireit": {
+    "build": {
+      "command": "vite build && vite build -c vite.bundle.config.ts && tsc -p tsconfig.build.json",
+      "dependencies": [
+        { "script": "../ai-core/:build", "cascade": false },
+        { "script": "../ai-provider/:build", "cascade": false },
+        { "script": "../ai-summarize/:build", "cascade": false },
+        { "script": "../ai-alt-text/:build", "cascade": false },
+        { "script": "../ai-form-fill/:build", "cascade": false },
+        { "script": "../ai-chat/:build", "cascade": false },
+        { "script": "../ai-translate/:build", "cascade": false },
+        { "script": "../ai-proofread/:build", "cascade": false },
+        { "script": "../ai-rewrite/:build", "cascade": false },
+        { "script": "../ai-date-input/:build", "cascade": false },
+        { "script": "../ai-image-input/:build", "cascade": false }
+      ],
+      "files": [
+        "src/**/*",
+        "../*/src/**/*",
+        "vite.config.ts",
+        "vite.bundle.config.ts",
+        "tsconfig.json",
+        "tsconfig.build.json"
+      ],
+      "output": [
+        "dist/**"
+      ]
+    },
+    "lint": {
+      "command": "eslint .",
+      "files": [
+        "src/**/*",
+        "vite.config.ts",
+        "vite.bundle.config.ts"
+      ],
+      "output": []
+    }
+  },
+  "dependencies": {
+    "@ai-wc/core": "0.1.0",
+    "@ai-wc/provider": "0.1.0",
+    "@ai-wc/summarize": "0.1.0",
+    "@ai-wc/alt-text": "0.1.0",
+    "@ai-wc/form-fill": "0.1.0",
+    "@ai-wc/chat": "0.1.0",
+    "@ai-wc/translate": "0.1.0",
+    "@ai-wc/proofread": "0.1.0",
+    "@ai-wc/rewrite": "0.1.0",
+    "@ai-wc/date-input": "0.1.0",
+    "@ai-wc/image-input": "0.1.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.7",
+    "wireit": "^0.14.12"
+  }
+}

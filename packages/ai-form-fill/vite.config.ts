@@ -11,5 +11,9 @@ export default defineConfig({
       name: "AiFormFill",
       fileName: (format: string) => `ai-form-fill.${format}.js`,
     },
+    rollupOptions: {
+      external: ["@ai-wc/core"],
+      output: { globals: { "@ai-wc/core": "AiCore" } },
+    },
   },
 });

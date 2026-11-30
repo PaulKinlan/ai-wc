@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setDefaultProvider } from "@ai-wc/core";
 import { AiAltText } from "../packages/ai-alt-text/src/ai-alt-text";
-import { $, XSS, clearChromeGlobals, flush, shadow, waitFor } from "./helpers";
+import { $, XSS, clearChromeGlobals, flush, shadow, shadowCss, waitFor } from "./helpers";
 
 const g = globalThis as Record<string, unknown>;
 
@@ -27,9 +27,25 @@ describe("<ai-alt-text>", () => {
     expect($(el, '[role="status"]').getAttribute("aria-live")).toBe("polite");
     expect($(el, "#review").getAttribute("role")).toBe("group");
     expect($(el, "label[for=alt]").textContent).toBe("Suggested alt text");
-    expect(shadow(el).querySelector("style")!.textContent).toContain(
-      "light-dark("
-    );
+    expect(shadowCss(el)).toContain("light-dark(");
+  });
+
+  it("updates character counter and marks >125 chars with .over", async () => {
+    const { el } = make();
+    const longAlt = "A".repeat(130);
+    el.describeImage = async () => longAlt;
+    document.body.append(el);
+    await flush();
+    await el.suggest();
+    const count = $(el, "#char-count");
+    expect(count.textContent).toBe("130 / 125 chars");
+    expect(count.classList.contains("over")).toBe(true);
+
+    const textarea = $<HTMLTextAreaElement>(el, "#alt");
+    textarea.value = "Short alt";
+    textarea.dispatchEvent(new Event("input"));
+    expect(count.textContent).toBe("9 / 125 chars");
+    expect(count.classList.contains("over")).toBe(false);
   });
 
   it("is unavailable when neither Chrome AI nor a vision handler exists", async () => {

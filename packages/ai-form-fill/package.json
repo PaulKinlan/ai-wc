@@ -5,10 +5,11 @@
   "type": "module",
   "main": "dist/ai-form-fill.es.js",
   "module": "dist/ai-form-fill.es.js",
-  "types": "src/ai-form-fill.ts",
+  "types": "dist/ai-form-fill.d.ts",
   "exports": {
     ".": {
-      "types": "./src/ai-form-fill.ts",
+      "@ai-wc/source": "./src/ai-form-fill.ts",
+      "types": "./dist/ai-form-fill.d.ts",
       "import": "./dist/ai-form-fill.es.js",
       "require": "./dist/ai-form-fill.umd.js"
     }
@@ -23,11 +24,19 @@
   },
   "wireit": {
     "build": {
-      "command": "vite build",
+      "command": "vite build && tsc -p tsconfig.build.json",
+      "dependencies": [
+        {
+          "script": "../ai-core/:build",
+          "cascade": false
+        }
+      ],
       "files": [
         "src/**/*",
         "../ai-core/src/**/*",
-        "vite.config.ts"
+        "vite.config.ts",
+        "tsconfig.json",
+        "tsconfig.build.json"
       ],
       "output": [
         "dist/**"

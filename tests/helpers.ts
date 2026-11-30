@@ -65,6 +65,27 @@ export function shadow(el: Element): ShadowRoot {
   return el.shadowRoot;
 }
 
+/** Extracts CSS from either Constructable Stylesheets (`adoptedStyleSheets`) or `<style>`. */
+export function shadowCss(el: Element): string {
+  const root = shadow(el);
+  const parts: string[] = [];
+  const sheets = root.adoptedStyleSheets;
+  if (Array.isArray(sheets)) {
+    for (const sheet of sheets) {
+      try {
+        for (const rule of Array.from(sheet.cssRules)) {
+          parts.push(rule.cssText);
+        }
+      } catch {
+        /* ignore empty/inaccessible */
+      }
+    }
+  }
+  const styleTag = root.querySelector("style")?.textContent;
+  if (styleTag) parts.push(styleTag);
+  return parts.join("\n");
+}
+
 export function $<T extends Element = HTMLElement>(
   el: Element,
   selector: string
@@ -80,5 +101,10 @@ export function clearChromeGlobals(): void {
   const g = globalThis as Record<string, unknown>;
   delete g.LanguageModel;
   delete g.Summarizer;
+  delete g.Translator;
+  delete g.LanguageDetector;
+  delete g.Writer;
+  delete g.Rewriter;
+  delete g.Proofreader;
   delete g.ai;
 }

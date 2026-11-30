@@ -2,9 +2,10 @@ import {
   AIElement,
   ALT_TEXT_PROMPT,
   AIUnavailableError,
-  abortError,
+  copyToClipboard,
   define,
   isAbortError,
+  raceAbort,
   type AIProvider,
   type Availability,
   type DescribeImageOptions,
@@ -19,8 +20,9 @@ export type DescribeImageHandler = (
   options: DescribeImageOptions
 ) => Promise<string>;
 
+const MAX_ALT_RECOMMENDED = 125;
+
 const css = /* css */ `
-#review[hidden], #stop[hidden] { display: none; }
 #review {
   margin-block-start: 0.5rem;
   padding: 0.75rem;
@@ -28,6 +30,7 @@ const css = /* css */ `
   background: var(--ai-surface-2, var(--_surface2));
 }
 .hint { color: var(--ai-muted, var(--_muted)); font-size: 0.875em; margin: 0.25rem 0 0; }
+.over { color: var(--ai-danger, var(--_danger)); font-weight: 600; }
 ::slotted(img) { max-inline-size: 100%; block-size: auto; display: block; }
 `;
 
@@ -37,13 +40,15 @@ const html = /* html */ `
   <button type="button" class="primary" id="suggest" part="button">Suggest alt text</button>
   <button type="button" id="stop" part="stop-button" hidden>Stop</button>
 </div>
+<progress class="download-progress" data-download-progress max="1" value="0" hidden></progress>
 <div id="review" part="review" role="group" aria-labelledby="alt-label" hidden>
   <label id="alt-label" for="alt">Suggested alt text</label>
   <textarea id="alt" rows="2" part="textarea" aria-describedby="current hint"></textarea>
   <p class="hint" id="current"></p>
-  <p class="hint" id="hint">Edit if needed, then apply. Ctrl+Enter applies, Escape dismisses.</p>
+  <p class="hint" id="hint"><span id="char-count" part="char-count">0 / 125 chars</span> · Edit if needed, then apply. Ctrl+Enter applies, Escape dismisses.</p>
   <div class="actions">
     <button type="button" class="primary" id="apply" part="apply-button">Apply alt text</button>
+    <button type="button" id="copy" part="copy-button">Copy</button>
     <button type="button" id="dismiss" part="dismiss-button">Dismiss</button>
   </div>
 </div>
@@ -56,10 +61,9 @@ const html = /* html */ `
  *
  * Image: a slotted `<img>`, or `for="img-id"` / `target="css selector"`.
  * Handler: `el.describeImage = (img, { signal }) => Promise<string>`, or a
- * provider with `describeImage`; defaults to Chrome's multimodal
- * `LanguageModel` (`expectedInputs: [{ type: "image" }]`).
- * Events: `ai-complete` ({ text }), `ai-alt-applied` ({ alt, image }),
- * `ai-error` ({ error }).
+ * provider with `describeImage`; defaults to Chrome's multimodal `LanguageModel`.
+ * Events: `ai-start`, `ai-abort`, `ai-complete` ({ text }),
+ * `ai-alt-applied` ({ alt, image }), `ai-error` ({ error }).
  */
 export class AiAltText extends AIElement {
   static observedAttributes = ["for", "target"];
@@ -71,6 +75,7 @@ export class AiAltText extends AIElement {
   #review: HTMLElement;
   #textarea: HTMLTextAreaElement;
   #current: HTMLElement;
+  #charCount: HTMLElement;
   #suggestion = "";
 
   constructor() {
@@ -81,12 +86,21 @@ export class AiAltText extends AIElement {
     this.#review = root.querySelector("#review")!;
     this.#textarea = root.querySelector("#alt")!;
     this.#current = root.querySelector("#current")!;
+    this.#charCount = root.querySelector("#char-count")!;
     this.#suggest.addEventListener("click", () => void this.suggest());
     this.#stop.addEventListener("click", () => this.stop());
     root.querySelector("#apply")!.addEventListener("click", () => this.apply());
+    root.querySelector("#copy")!.addEventListener("click", async () => {
+      if (await copyToClipboard(this.#textarea.value.trim())) {
+        this.announce("Copied alt text.");
+      } else {
+        this.announce("Clipboard unavailable.");
+      }
+    });
     root
       .querySelector("#dismiss")!
       .addEventListener("click", () => this.dismiss());
+    this.#textarea.addEventListener("input", () => this.#updateCharCount());
     this.#textarea.addEventListener("keydown", (event) => {
       if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
         event.preventDefault();
@@ -162,7 +176,7 @@ export class AiAltText extends AIElement {
       this.setState("error", "No image found to describe.");
       return null;
     }
-    const signal = this.beginRun();
+    const signal = this.beginRun("alt-text");
     this.dismiss(false);
     this.setState("loading", "Describing image…");
     try {
@@ -170,22 +184,17 @@ export class AiAltText extends AIElement {
         this.#describeImage ??
         this.activeProvider.describeImage?.bind(this.activeProvider);
       if (!handler) throw new AIUnavailableError();
-      const pending = handler(image, {
-        signal,
-        prompt: this.getAttribute("prompt") ?? ALT_TEXT_PROMPT,
-        onDownloadProgress: this.onDownloadProgress,
-      });
-      const text = await Promise.race([
-        pending,
-        new Promise<never>((_, reject) =>
-          signal.addEventListener("abort", () => reject(abortError()), {
-            once: true,
-          })
-        ),
-      ]);
-      if (signal.aborted) throw abortError();
+      const text = await raceAbort(
+        handler(image, {
+          signal,
+          prompt: this.getAttribute("prompt") ?? ALT_TEXT_PROMPT,
+          onDownloadProgress: this.onDownloadProgress,
+        }),
+        signal
+      );
       this.#suggestion = cleanAlt(String(text ?? ""));
       this.#textarea.value = this.#suggestion;
+      this.#updateCharCount();
       const existing = image.getAttribute("alt");
       this.#current.textContent = existing
         ? `Current alt: “${existing}”`
@@ -222,10 +231,17 @@ export class AiAltText extends AIElement {
     const wasOpen = !this.#review.hidden;
     this.#review.hidden = true;
     this.#textarea.value = "";
+    this.#updateCharCount();
     if (wasOpen && restoreFocus) {
       this.setState("idle", "Suggestion dismissed.");
       this.#suggest.focus();
     }
+  }
+
+  #updateCharCount(): void {
+    const len = this.#textarea.value.trim().length;
+    this.#charCount.textContent = `${len} / ${MAX_ALT_RECOMMENDED} chars`;
+    this.#charCount.classList.toggle("over", len > MAX_ALT_RECOMMENDED);
   }
 
   protected updateControls(): void {

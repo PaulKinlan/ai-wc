@@ -11,5 +11,9 @@ export default defineConfig({
       name: "AiSummarize",
       fileName: (format: string) => `ai-summarize.${format}.js`,
     },
+    rollupOptions: {
+      external: ["@ai-wc/core"],
+      output: { globals: { "@ai-wc/core": "AiCore" } },
+    },
   },
 });

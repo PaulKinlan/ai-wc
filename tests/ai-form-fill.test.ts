@@ -13,6 +13,7 @@ import {
   flush,
   hangingProvider,
   shadow,
+  shadowCss,
 } from "./helpers";
 
 const g = globalThis as Record<string, unknown>;
@@ -113,9 +114,7 @@ describe("<ai-form-fill>", () => {
     expect($(el, "#preview").getAttribute("aria-labelledby")).toBe(
       "preview-heading"
     );
-    expect(shadow(el).querySelector("style")!.textContent).toContain(
-      "color-scheme: light dark"
-    );
+    expect(shadowCss(el)).toContain("color-scheme: light dark");
   });
 
   it("previews proposed values and only fills after confirmation", async () => {
@@ -205,8 +204,46 @@ describe("<ai-form-fill>", () => {
     expect(
       shadow(el).querySelector("#rows img, #rows script, #rows b")
     ).toBeNull();
-    expect(shadow(el).querySelector("#rows td.value")!.textContent).toBe(XSS);
+    const editor = shadow(el).querySelector<HTMLInputElement>("#rows td.value input")!;
+    expect(editor.value).toBe(XSS);
     expect(g.__pwned).toBeUndefined();
+  });
+
+  it("allows inline editing in review table, supports Undo fill, and registers WebMCP tool", async () => {
+    const { el, form } = setup();
+    field(form, "name").value = "Original";
+    el.provider = async () => JSON.stringify({ name: "Ada", age: 30, newsletter: true });
+    await flush();
+    await el.propose("Ada age 30 newsletter");
+
+    const nameEdit = shadow(el).querySelector<HTMLInputElement>('#rows [data-edit="name"]')!;
+    nameEdit.value = "Ada Byron";
+    expect(el.apply()).toBe(3);
+    expect(field(form, "name").value).toBe("Ada Byron");
+    expect($<HTMLButtonElement>(el, "#undo").hidden).toBe(false);
+
+    $<HTMLButtonElement>(el, "#undo").click();
+    expect(field(form, "name").value).toBe("Original");
+    expect(field(form, "age").value).toBe("");
+    expect(field(form, "newsletter").checked).toBe(false);
+
+    const tools: { name: string; execute: (args: Record<string, unknown>) => Promise<unknown> }[] = [];
+    Object.defineProperty(navigator, "modelContext", {
+      configurable: true,
+      value: {
+        registerTool: (tool: { name: string; execute: (args: Record<string, unknown>) => Promise<unknown> }) => {
+          tools.push(tool);
+          return { unregister: () => {} };
+        },
+      },
+    });
+    const cleanup = el.registerWebMcpTool("signup_tool");
+    expect(cleanup).toBeTypeOf("function");
+    expect(tools).toHaveLength(1);
+    await tools[0].execute({ name: "Grace", password: "nope" });
+    expect(el.proposedValues).toEqual({ name: "Grace" });
+    expect($(el, "#preview").hidden).toBe(false);
+    delete (navigator as { modelContext?: unknown }).modelContext;
   });
 
   it("passes responseConstraint to Chrome's LanguageModel", async () => {

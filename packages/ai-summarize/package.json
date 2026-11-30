@@ -5,10 +5,11 @@
   "type": "module",
   "main": "dist/ai-summarize.es.js",
   "module": "dist/ai-summarize.es.js",
-  "types": "src/ai-summarize.ts",
+  "types": "dist/ai-summarize.d.ts",
   "exports": {
     ".": {
-      "types": "./src/ai-summarize.ts",
+      "@ai-wc/source": "./src/ai-summarize.ts",
+      "types": "./dist/ai-summarize.d.ts",
       "import": "./dist/ai-summarize.es.js",
       "require": "./dist/ai-summarize.umd.js"
     }
@@ -23,11 +24,19 @@
   },
   "wireit": {
     "build": {
-      "command": "vite build",
+      "command": "vite build && tsc -p tsconfig.build.json",
+      "dependencies": [
+        {
+          "script": "../ai-core/:build",
+          "cascade": false
+        }
+      ],
       "files": [
         "src/**/*",
         "../ai-core/src/**/*",
-        "vite.config.ts"
+        "vite.config.ts",
+        "tsconfig.json",
+        "tsconfig.build.json"
       ],
       "output": [
         "dist/**"
